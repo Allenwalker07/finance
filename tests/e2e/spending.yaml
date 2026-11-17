@@ -1,0 +1,75 @@
+# Safe to spend from spending accounts (HDFC only; SBI and Cash are savings), on the demo data.
+# Run: maestro test tests/e2e/spending.yaml
+appId: com.allenc.finance
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Welcome"
+- scrollUntilVisible:
+    element: "Just looking.*"
+- tapOn: "Just looking.*"
+- assertVisible: "Good .*, Demo"
+
+# Budget mode first: no "From HDFC" on Home
+- assertVisible:
+    id: "home-safe-today"
+- assertNotVisible: ".*From HDFC.*"
+
+# Settings › Spending accounts: turn on HDFC only
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element:
+      id: "spending-account-HDFC"
+    centerElement: true
+- assertVisible: "Turn on the accounts you spend from.*"
+- tapOn:
+    id: "spending-account-HDFC"
+- assertVisible: "Safe to spend today comes from the money in these accounts.*"
+- takeScreenshot: p7-05-spending-accounts
+- scrollUntilVisible:
+    element: "Done"
+    direction: UP
+- tapOn: "Done"
+- waitForAnimationToEnd
+
+# Home now works it out from HDFC
+- assertVisible: ".*From HDFC.*"
+- takeScreenshot: p7-06-home-from-hdfc
+- tapOn:
+    id: "home-safe-today"
+- assertVisible: "How it’s worked out"
+- assertVisible: "HDFC at the start of today.*"
+- assertVisible: "Money out of HDFC today.*"
+- takeScreenshot: p7-07-explain-hdfc
+- tapOn:
+    id: "explain-start"
+- assertVisible: "Spending accounts · start of .*"
+- assertVisible: ".*they add up to this amount"
+- tapOn: "Done"
+- waitForAnimationToEnd
+- tapOn: "Done"
+- waitForAnimationToEnd
+
+# Plan says the same
+- tapOn: "Plan"
+- assertVisible: ".*a day from HDFC for the .*"
+- tapOn: "Home"
+
+# Back to the budget: turn HDFC off again
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element:
+      id: "spending-account-HDFC"
+    centerElement: true
+- tapOn:
+    id: "spending-account-HDFC"
+- assertVisible: "Turn on the accounts you spend from.*"
+- scrollUntilVisible:
+    element: "Done"
+    direction: UP
+- tapOn: "Done"
+- waitForAnimationToEnd
+- assertNotVisible: ".*From HDFC.*"
+- tapOn:
+    id: "exit-demo"
+- assertVisible: "Welcome"

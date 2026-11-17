@@ -1,0 +1,109 @@
+{
+  "today": "2026-10-15",
+  "months": {
+    "2026-07": {
+      "rows": 76,
+      "income": 1200000,
+      "expenses": 584800,
+      "net": 615200,
+      "other": 2490000,
+      "closing": {
+        "HDFC": 2310600,
+        "SBI": 650000,
+        "Cash": 144600
+      },
+      "budgets": {
+        "Total spending": {
+          "spent": 584800,
+          "left": 615200
+        },
+        "Food & Dining": {
+          "spent": 328800,
+          "left": 121200
+        },
+        "Transport": {
+          "spent": 91500,
+          "left": 28500
+        }
+      }
+    },
+    "2026-08": {
+      "rows": 83,
+      "income": 1400000,
+      "expenses": 763300,
+      "net": 636700,
+      "other": -80000,
+      "closing": {
+        "HDFC": 2532800,
+        "SBI": 1050000,
+        "Cash": 79100
+      },
+      "budgets": {
+        "Total spending": {
+          "spent": 763300,
+          "left": 436700
+        },
+        "Food & Dining": {
+          "spent": 389400,
+          "left": 60600
+        },
+        "Transport": {
+          "spent": 113000,
+          "left": 7000
+        }
+      }
+    },
+    "2026-09": {
+      "rows": 79,
+      "income": 1200000,
+      "expenses": 895975,
+      "net": 304025,
+      "other": 48000,
+      "closing": {
+        "HDFC": 2775225,
+        "SBI": 1050000,
+        "Cash": 188700
+      },
+      "budgets": {
+        "Total spending": {
+          "spent": 895975,
+          "left": 304025
+        },
+        "Food & Dining": {
+          "spent": 584700,
+          "left": -134700
+        },
+        "Transport": {
+          "spent": 86600,
+          "left": 33400
+        }
+      }
+    },
+    "2026-10": {
+      "rows": 43,
+      "income": 1200000,
+      "expenses": 348200,
+      "net": 851800,
+      "other": 0,
+      "closing": {
+        "HDFC": 3659825,
+        "SBI": 1050000,
+        "Cash": 155900
+      },
+      "budgets": {
+        "Total spending": {
+          "spent": 348200,
+          "left": 851800
+        },
+        "Food & Dining": {
+          "spent": 220900,
+          "left": 229100
+        },
+        "Transport": {
+          "spent": 61000,
+          "left": 59000
+        }
+      }
+    }
+  }
+}

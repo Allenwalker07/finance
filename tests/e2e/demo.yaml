@@ -1,0 +1,87 @@
+# Phase 7: the demo dataset from a fresh install, its banner and guards, privacy settings, then back
+# to the (still empty) real data. Run: maestro test tests/e2e/demo.yaml
+appId: com.allenc.finance
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Welcome"
+- tapOn: "Just looking? Try it with demo data"
+- assertVisible: "DEMO · sample data. Your own data is safe."
+- assertVisible: "Good .*, Demo"
+- takeScreenshot: p7-01-demo-home
+
+# Where it went: a pie of this month so far, labelled outside, percentages in the legend, rows drill down
+- scrollUntilVisible:
+    element: ".*spent\\. .*Food & Dining \\d+\\.\\d%.*"
+    centerElement: true
+- assertVisible: "Food & Dining, .*, \\d+\\.\\d%"
+- takeScreenshot: p7-08-home-pie
+- tapOn: "Food & Dining, .*, \\d+\\.\\d%"
+- assertVisible: "Food & Dining · .*"
+- assertVisible: ".*they add up to this amount"
+- tapOn: "Done"
+- waitForAnimationToEnd
+
+# Reports: the same chart for the month being viewed
+- tapOn: "Reports"
+- scrollUntilVisible:
+    element: ".*spent\\. .*\\d+\\.\\d%.*"
+    centerElement: true
+- takeScreenshot: p7-09-reports-pie
+- tapOn: "Home"
+- scrollUntilVisible:
+    element: "Good .*, Demo"
+    direction: UP
+
+# Three months of a student's spending: Activity is full, and pages in as you scroll
+- tapOn: "Activity"
+- assertVisible: "DEMO · sample data. Your own data is safe."
+- assertVisible: "Canteen.*"
+- scroll
+- scroll
+- scroll
+- takeScreenshot: p7-02-demo-activity
+- tapOn: "Home"
+
+# Settings: the reminders, people and guards of the demo
+- scrollUntilVisible:
+    element: "Settings"
+    direction: UP
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Recurring payments & subscriptions.*"
+    centerElement: true
+- tapOn: "Recurring payments & subscriptions.*"
+- assertVisible: "Waiting for you"
+- assertVisible: "Jio"
+- tapOn: "Done"
+- waitForAnimationToEnd
+- tapOn: "People & money owed"
+- assertVisible: "Meera, owes you ₹200"
+- assertVisible: "Arjun, owes you ₹500"
+- takeScreenshot: p7-03-demo-people
+- tapOn: "Done"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Backup & restore"
+    centerElement: true
+- tapOn: "Backup & restore"
+- assertVisible: "Backups are off in the demo"
+- tapOn: "Done"
+- waitForAnimationToEnd
+
+# Privacy & security: the lock and hiding balances (unlocking itself needs a real Face ID or passcode)
+- scrollUntilVisible:
+    element: "Lock with .*"
+    direction: UP
+    centerElement: true
+- assertVisible: "Hide balances on Home"
+- assertVisible:
+    id: "app-lock"
+- takeScreenshot: p7-04-privacy
+
+# Leaving the demo deletes it; the real data was never touched (still not set up)
+- tapOn:
+    id: "exit-demo"
+- assertVisible: "Welcome"
+- assertNotVisible: "DEMO · sample data. Your own data is safe."

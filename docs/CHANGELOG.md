@@ -1,0 +1,188 @@
+# Changelog
+
+## Unreleased
+- 2026-10-11: Plan approved; Expo SDK 57 project scaffolded; docs and CLAUDE.md added.
+- 2026-10-11: Phase 0/1 groundwork that doesn't need Xcode:
+  - `src/domain/money.ts`: paise, an exact BigInt expression evaluator, en-IN formatting, splits, FX, % change that returns n/a for a zero baseline.
+  - `src/domain/period.ts`: financial months with any start day (1 by default), leap years, days remaining/elapsed.
+  - `src/domain/ledger.ts`: the effect of each transaction type, balances, period summary with an "other movements" breakdown that must reconcile or it throws.
+  - `src/db/`: full v1 schema with CHECK constraints, migrator, expo and node adapters, UUIDv7 ids, default categories.
+  - `src/services/`: idempotent create, update, soft delete, restore, duplicate, audit log, closed-period guard, account create/update/archive.
+  - Tests: 64 passing, including the mandatory ₹16,000 scenario at both the domain and database levels. A deliberate mutation check (transfers counted as income) caused 4 failures, which confirms the suite catches it.
+  - Deviation from the plan: the Drizzle ORM was replaced by a thin `Db` interface plus `node:sqlite` for tests.
+  - Not yet verified on a device: `src/db/expoDb.ts`, which still needs the Xcode spike.
+- 2026-10-11: Phase 0 spikes done on the iPhone 17 (iOS 27, Xcode 27, free Apple ID):
+  - The app installs and runs. Fixed the launch crash: iOS 27 requires the UIScene life cycle (`plugins/withSceneLifecycle.js`).
+  - ExcelJS on Hermes: 1,000-row workbook written, read back and opened in the iOS share sheet; totals exact to the paisa. The Node-generated workbook also passes the openpyxl check.
+  - Database: switched to a synchronous single-connection adapter after on-device measurements:
+    - `withExclusiveTransactionAsync` opened a connection per save (~3 s) with foreign keys off, and overlapping saves failed with "database is locked".
+    - Async calls cost ~5 ms per `await`.
+    - Result: 0.42 ms per save, ledger reload 3.9 ms, seeding 12 ms.
+  - 67 tests passing.
+- 2026-10-11: **Phase 1, foundation UI**
+  - Calm Ledger design system (`src/design/`): light, dark and AMOLED palettes and 6 accents, all WCAG-checked by tests. The test caught the original teal at 4.46:1, so it was deepened to #2B7671.
+  - Inter type scale with tabular figures; component kit (AppText, Money, Card, Button, TextField, Chip, Screen, AddButton, EmptyState).
+  - Expo Router with native iOS 27 tabs; Add sheet; Settings modal (budget, theme, accent, diagnostics); device check moved to `/dev/device-check`.
+  - First-run setup (name, accounts with opening balance "as of today or start of month", budget), saved atomically by `onboardingService`; Home with combined balance, budget progress, accounts and month totals, refreshed live after every write.
+  - Maestro E2E `tests/e2e/onboarding.yaml` passes on the Simulator. Bugs it surfaced, now fixed:
+    - The keyboard hid the next field and the Continue button.
+    - Tapping a field's label didn't focus the field.
+    - iOS autocorrect mangled names like "HDFC".
+    - The formSheet rendered blank.
+    - A modal had a double top inset.
+    - "Done" had a mismatched VoiceOver label.
+  - Plan changes: native tabs plus a floating ＋ instead of a centre tab (native tabs can't host a custom button); SF Symbols instead of Phosphor.
+  - 96 Jest tests passing.
+- 2026-10-11: **Phase 2, transactions** (installed on the iPhone)
+  - Quick entry: calculator keypad, exact paise evaluation, most-used categories first plus a full picker, account preselected with the reason shown, Today/Yesterday/date picker, note, a Save label stating exactly what is saved, a "similar entry saved N minutes ago" prompt, crash-safe draft with a Restore/Discard banner, and a toast with Undo and Add another.
+  - Activity: search (text, categories, accounts, exact amounts), type filters, day groups with daily spending, FlashList.
+  - Transaction detail: edit (with undo), duplicate, delete with confirmation and undo, change history (e.g. "Amount ₹195 → ₹200").
+  - Account detail with monthly breakdown; Recently deleted (restore; purge after 30 days with an audit record); Home "Recent" list and tappable account cards.
+  - Backup & restore: .fbak zip (manifest + data + SHA-256), Documents/backups keeps the last 10, share sheet, restore preview, typed REPLACE confirmation, automatic pre-restore copy, atomic replace with count and balance verification.
+  - Maestro `tests/e2e/transactions.yaml` passes end to end. Bugs it surfaced, now fixed:
+    - formSheet mis-positioned the chip rows, so entry now uses a card modal.
+    - Toasts were hidden under modals and under the keyboard.
+    - The keyboard reopened after leaving a search result.
+    - The first tap on a search result only dismissed the keyboard.
+    - Tab-screen list insets left a gap.
+    - VoiceOver labels on cards and rows omitted the amount.
+  - Deferred: swipe actions on rows (Phase 7 polish); splits at entry (Phase 6). Backup sharing and restore are covered by unit tests; on-device check is manual.
+  - 117 Jest tests passing.
+- 2026-10-16: **Phase 3, dashboard, reports and import** (installed on the iPhone; migration 0002 ran on the real data with every row kept)
+  - Drill-downs: every Home and Reports figure (combined balance, income, expenses, net, categories, accounts) opens `/drill`, which lists the rows behind it with each row's contribution and "✓ they add up to this amount". Tests check this for Home, this month, last month, the month list and the comparison, plus a property test over random ledgers.
+  - Home: privacy mode (hide balances), and Edit Home to show, hide and reorder widgets.
+  - Reports: month view (summary, category breakdown with refunds as negative lines, daily spending, largest transactions by my share, average daily spend) and Compare months (`compare.ts`; % change shows n/a for a zero baseline).
+  - Activity: tags (`tagService`, names merged case-insensitively), a filter sheet (type, category, account, amount range on my share, month), saved filters, and a "Clear filters" chip.
+  - Payee suggestions (`suggest.ts`): the usual category for a payee or note, with the reason shown ("based on 1 'Blinkit' entry").
+  - Import (`docs/IMPORT.md`): CSV and .xlsx, header row found automatically, presets for the app template and the user's expense sheets, category mapping rules editable in the preview, duplicate detection, a total check against the file's TOTAL row, one transaction per import and undo of a whole batch. Rows dated before an account's opening balance go to an archived "history" account, so old months report correctly without changing today's balances.
+    - A stale TOTAL row that covers only some of the rows is detected, and the preview says so.
+    - Feb workbook: title row skipped, 142 rows, matches the SUBTOTAL of ₹8,855.
+  - Migration 0002 (`import_batches`, `accounts.history_of`, two indexes), with a migration test.
+  - Maestro `tests/e2e/reports.yaml` passes end to end on the Simulator (drill-downs, privacy, Edit Home, tags, filters and saved filters, payee suggestion, Reports, Compare). Fixes from the runs:
+    - Compare defaulted to comparing a month with itself when there was only one month of data. It now defaults to the previous month and shows "Compare needs two months" with an Import shortcut.
+    - "Clear filters" now comes first in the chip row, so it's never scrolled out of sight.
+    - Test-only: `hideKeyboard` fails on iOS 27, so the flows press Return; saved-filter chips need a swipe to reach.
+  - 165 Jest tests passing.
+- 2026-10-26: **Phase 4, budgets** (no migration: the 0001 `budgets` and `budget_alerts_sent` tables were enough)
+  - `src/domain/budget.ts`: what counts toward a total, category (including its subcategories), essential or non-essential budget; the daily allowance (§6.4: today counts as a remaining day, floored to the paisa, fixed for the whole day; future-dated rows wait for their date); the v1.0 projection (§6.5); alert thresholds compared as integers.
+    - Interpretation: the projection's outlier rule uses the median of days that *had* spending. With the median over all days, a student who spends on fewer than half the days gets a median of ₹0 and every row becomes an "outlier".
+    - Committed (recurring) spending and Fixed_remaining are 0 until Phase 6 adds recurring rules. `ReportTx.recurring` and the `nonRecurring` figure filter are already in place.
+  - Budgets: an every-month default plus "this month only" overrides (`budgetService.saveBudgets`, one transaction, audited). Saving "every month" also drops this and later months' one-off changes to the lines you edited; earlier months keep theirs. "Copy last month" makes this month match last month as this-month-only changes.
+  - Alerts at 50/75/90/100% (configurable in Plan), once per budget per month. `budget_alerts_sent.budget_id` stores the line's stable key (`total`, `category:<id>`), so switching a budget between every month and this month only doesn't fire it again. Evaluated after every audited write (`appDb` skips unaudited writes such as drafts by watching `max(rowid)` of `audit_log`); the save toast shows any alert the entry triggered, and Home and Plan show them until dismissed. Push notifications come in Phase 6.
+  - Plan tab: safe to spend today, month-end estimate, budget cards (spent of budget, % and pace, "₹X left · ₹Y/day" or "Over by ₹X"), a warning when category budgets add up to more than the total, alert levels. "How it's worked out" shows every term of both calculations; the spending terms drill down to their rows.
+  - Budget Editor (`/budget-edit`): total, essentials, non-essentials and every top-level category, each with last month's amount as a hint; Every month / This month only; only edited lines are saved.
+  - Home hero: safe to spend today plus spending through today against this month's budget. Reports: "Budget vs actual" for every budget that month had (past months keep their own overrides). Settings links to the editor instead of holding its own budget field.
+  - `ledgerQueries.ts` now holds the shared ledger loader, to avoid an import cycle between reports, plan and alerts.
+  - Tests: `domain/budget` (allowance edge cases from Deliverable 9, projection, thresholds), `services/budget` (overrides, copy, alerts once per period, every Plan figure drills down to rows that sum to it), `features/planFormat`. Deliberate mutations (round instead of floor, counting recurring rows, median over all days, `>` instead of `≥`) each failed a test.
+  - Maestro `tests/e2e/plan.yaml` passes on the Simulator (category budget, the 90% alert in the save toast, no repeat alert, the over-budget alert, budget drill-down, explainer drill-down, this-month-only total, Home safe-to-spend, Reports budget vs actual); `reports.yaml` (with onboarding and transactions) still passes. Fix from the runs: budget cards now say "(this month only)" in their VoiceOver label, which had hidden the visible tag.
+  - 212 Jest tests passing.
+  - `scripts/build-ios.sh` now builds with xcodebuild `-allowProvisioningUpdates`: the free profile had expired and `expo run:ios` failed with "No profiles for 'com.allenc.finance'". Installed on the iPhone on 2026-10-26; it opens once the new developer certificate is trusted on the phone.
+- 2026-10-26: **Phase 5, Excel, backups and month close** (no migration: the 0001 tables were enough)
+  - **Monthly Report workbook** (`src/export/reportWorkbook.ts`), 12 sheets: Cover (fingerprint, previous export, month status, totals, an integrity-check formula), Overview (SUMIFS over the transactions), Transactions (`tblTx`, one row per transfer, with Income / Expense / Transfer / Other movement columns), Expenses, Income (refunds listed separately), Accounts (closing as a formula, cross-checked), Category Analysis, Budget vs Actual (fills and a ✓/⚠/✖ status), Daily Spending with Monday–Sunday weeks, Month Comparison (last month, and the same month last year when there is data; n/a for a zero baseline), Lent & Borrowed, Notes & Adjustments (adjustments, reconciliations, edits since the last export).
+  - **Data export** (`dataWorkbook.ts`): every field of every live transaction, filtered by month, date range or all time, accounts and types, plus Accounts, Categories, People, Splits, Budgets and Recurring as tables.
+  - **Read-back validation** (`validate.ts`): each file is reopened and every figure recomputed from its rows (count, unique ids, totals per type and column, cover totals, opening + rows = closing per account). Any difference shows "Discrepancy found" and nothing is shared. Tests tamper with a file (one paisa, one lost row) and it's refused.
+  - Checked outside ExcelJS: `scripts/verify_xlsx.py` (openpyxl) passes both workbooks; both open in **Excel** (12 sheets, integrity cell "✔ OK") and **Numbers** (integrity cell recalculates to OK).
+    - Bug found in Numbers and fixed: negative amounts showed "--₹305" because the signed format had its own negative section. Signed columns now use one section, `"₹"#,##0.00`, and both apps add the minus.
+    - Table style switched to teal (`TableStyleMedium6` in ExcelJS's theme).
+    - Numbers ignores formula-based fills, which is why Budget vs Actual also has a text status.
+  - Re-export: `periods.last_export_at` / fingerprint recorded; "This month changed since your last export on … (N edits)" in the Export screen; the Notes sheet lists those edits.
+  - **Backups**:
+    - Optional passphrase encryption: scrypt N=2^15 into XChaCha20-Poly1305 (`@noble/ciphers`), with the header authenticated, so a wrong passphrase or any changed byte is refused.
+    - Only the derived key and salt are stored, in the iOS Keychain (this device only), so automatic backups can be encrypted without asking.
+    - Automatic backups run daily after launch and on returning to the app when anything changed (`backup/policy.ts`), at month close, and before a schema migration. If the old schema can't be read as a backup, a raw database copy is taken instead.
+    - The passphrase fields are visible text with iOS autofill off, so iOS can never generate or fill a passphrase you didn't type.
+  - **Month close**:
+    - `periodService`: close is allowed from the month's last day. It pins that month's budgets as its own, stores a snapshot and its SHA-256, locks the month and makes a backup. Reopen is audited.
+    - Every write into a closed month is refused: add, edit, delete, restore, moving a row in, budget changes, and account opening balance, opening date or include-in-total edits (all three change past balances). Entry, detail and reconcile offer "Reopen month" and retry.
+    - **Close wizard**: reconcile each account, review uncategorised entries, money owed (with a reminder message), recurring (placeholder until Phase 6), budget result plus recap, then lock. Progress is saved; skipped steps go into the snapshot.
+    - Home shows "Close October" on the month's last day or after it ends; "Not now" snoozes it.
+  - **Reconcile**: enter the bank's balance, see the difference, tick off entries since the last check, then either fix what's missing or record an adjustment, which needs a reason.
+  - **Verify my data**: SQLite integrity_check and foreign_key_check, orphan budgets and categories, every transaction against the rules, every balance recounted independently in SQL, every month adds up and carries over, and closed months match their snapshots (an altered snapshot is detected).
+  - **Monthly Recap**: headline (under or over budget), spent / came in / kept, top 3 categories, typical day, no-spend days, biggest day, change from last month; a simple card under 5 transactions. It's shared as a PNG (react-native-view-shot) through the share sheet ("Save Image"), so no Photos permission is needed.
+  - **Re-sign warning**: Home warns from 2 days before the free signing ends, reading the real `ExpirationDate` from the app's own `embedded.mobileprovision`. A rebuild reuses the existing profile, so "build time + 7 days" would be wrong.
+  - New native modules: expo-secure-store, react-native-view-shot (prebuild + pods).
+  - Maestro `tests/e2e/close.yaml` passes: reconcile with an adjustment, wizard progress, recap, Verify all ✓, backup protection on, export to the share sheet. reports.yaml and plan.yaml still pass.
+    - Fixes from the runs: the wizard's step button is now "Mark done", not a second "Done" next to the header's. Early reconciliation (before the month ends) now counts as verified. "Close a month" opens the current month.
+    - Test environment: `clearKeychain` in Maestro breaks the Simulator's keyboard taps for later runs, so the flow turns protection off instead. The first run after erasing a Simulator can mis-tap while the keyboard first animates in.
+  - Timing at 10,000 rows (Node on the M4; on-phone measurement is in Phase 7): monthly report 0.23 s, full data export 1.4 s, backup 0.18 s.
+  - 247 Jest tests passing.
+- 2026-10-26: **Phase 6, people, splits, recurring payments, notifications**
+  - Splits at entry (`domain/split.ts`, Split sheet): equally or by amounts, "I paid" or "someone else paid". The parts must add up exactly. Split lines are stored and validated in the same transaction as the expense. Debts per person come from one rule (`ledger.debtEffects`).
+  - People: lend, borrow, settle up (partial or full, refused beyond what's owed), reminder text, write-off as a gift or bad debt, archive only when settled.
+  - Recurring payments (`domain/recurrence.ts`, `recurringService`):
+    - Remind mode (confirm or skip) or auto-post. Auto-post is idempotent and never posts into a closed month.
+    - Upcoming list, subscriptions with monthly and yearly cost, and fixed costs still due feeding the projection.
+  - Local notifications (`domain/notify.ts` plan + `features/notify/scheduler.ts`): evening nudge with a "No spending today" button, Sunday check-in, month end, and bills due. Rescheduling diffs against what's pending, so it's idempotent.
+  - `plugins/withoutPushEntitlement.js` removes the push entitlement that expo-notifications adds, because a free Apple ID can't sign it.
+  - Lending, borrowing, repayments and refunds now show as neutral "money out" / "money in", never as expense or income.
+  - Maestro `tests/e2e/people.yaml` passes. onboarding.yaml now closes the keyboard before Continue and Finish setup (the Simulator's bilingual keyboard can swallow the first tap).
+  - All Maestro flows pass on this build (onboarding, transactions, reports, plan, close, people). reports.yaml confirms its two text prompts with Return, for the same keyboard reason.
+  - 283 Jest tests passing.
+- 2026-10-28: **Phase 7, quality and polish** (no migration)
+  - **Performance at 10,000 rows** (`./scripts/perf.sh sim|device`, against a separate `perf.db`):
+    - Ledger cache (`services/ledgerCache.ts`): loaded rows stay in memory, and TEMP triggers list the changed ids, so a save re-reads only those rows. A test compares it with a full reload after random writes and rollbacks.
+    - Our own .xlsx reader (`export/xlsxReader.ts`, fflate + `indexOf` scanning) for export read-back; ExcelJS's took 62 s on the phone. A test compares every cell with ExcelJS.
+    - Backups hash with the phone's native SHA-256 (`createBackupAsync`, expo-crypto): 9 ms instead of 5 s for 16 MB.
+    - Activity loads 300 rows at a time; filter totals come from their own query.
+    - Measured findings on Hermes are in CLAUDE.md (cost of each `await`, lazy regexes overflowing the native stack, ExcelJS's core-js replacing Promise).
+    - Screens no longer recompute what can't be seen. Every save used to re-run all four tabs' figures (14 queries) and re-render the whole app, navigator included. Now `useLiveQuery` skips a screen that isn't on view (another tab, or one under a sheet) until it's shown again, and keeps unchanged parts of a result (`state/share.ts`), so unchanged components and list rows don't re-render. Save → screen went from 117 ms to 75 ms on the iPhone.
+    - Measured on the iPhone 17 (iOS 27.0.1, Release build, 10,000 rows; `./scripts/perf.sh device`), **all targets met**: cold start to a usable Home 547 ms (target 1,500), Home recompute 12.4 ms (50), Plan 6.7 ms (50), search 15.3 ms (150), category filter 51 ms (150), monthly report export 0.41 s (2), full data export 7.5 s (10), backup 2.5 s (3), save → screen 75 ms (100; it was 117 ms before the fix above), scrolling 0.7% of frames late at 71 fps (≤ 1%).
+    - Before Phase 7 (Simulator): Home 613 ms, Plan 417 ms, report export 2.6 s, data export 43 s, backup 11 s, save → screen 2.2 s, cold start 3.6 s.
+  - **Safe to spend from spending accounts** (requested after using the app; `ACCOUNTING_RULES.md` §6.4a): choose the accounts you actually spend from in Settings › Spending accounts (e.g. HDFC, leaving the SBI and cash you're saving out). Safe to spend then comes from the money in them at the start of today, minus bills still due this month (including reminders not yet confirmed), shared over the days left, minus money out of them today. Money coming in today is shared out from tomorrow. Budgets and alerts still work as before; with no accounts chosen, the budget allowance is used. Home, Plan, the "How it's worked out" explainer (every term drills down) and the Sunday check-in all use it. "Hide balances" also hides it, since it comes from a balance. No migration (a setting).
+  - **Demo data** (`demo/seed.ts`): three months of a student's spending (splits, lending, a transfer, a refund, a foreign-currency expense, recurring payments, a reconcile adjustment), deterministic, in its own `demo.db`. Start it from Welcome or Settings; a banner shows on every screen; backups, restores and notifications are off; leaving deletes it. Its totals are pinned by `tests/fixtures/demo_expected.json`.
+  - **App lock** (Settings › Privacy & security): Face ID with the passcode fallback, lock immediately, after 1 or 5 minutes; the app switcher shows a cover instead of balances. Settings live in the Keychain.
+  - **Home Screen quick actions**: Add expense, Add income, Transfer, Search, also from a cold start. A local Expo module (`modules/home-actions`) keeps the action until JS asks for it; `expo-quick-actions` lost cold-start actions under the UIScene life cycle.
+  - **Polish**: the balance counts up (not with Reduce Motion), haptics on toasts (success, warning for budget alerts, error).
+  - **Accessibility**:
+    - VoiceOver: SF Symbols are hidden, so rows no longer end in "Forward"; toasts are announced and stay three times longer; amounts read the final figure, not the animation.
+    - Largest text sizes: hero, title and heading sizes are capped, rows and figure lines stack the amount under the label, buttons stay on one line, segmented controls keep 44 pt targets.
+    - Reduce Motion: sheets fade instead of sliding.
+  - **Security review** (`docs/SECURITY.md`): no network code (now a lint error), the database, backups, Keychain use, deep links, exports and dependencies reviewed. Accepted risk: a malicious `finance://` link can freeze the app until it's closed (an Expo Router issue).
+  - Maestro `tests/e2e/demo.yaml` (demo from Welcome, banner, recurring, people, the backup guard, privacy settings, exit) and `spending.yaml` (spending accounts on the demo data: Home, explainer drill-down, Plan, back to the budget). All 8 flows pass on the Simulator.
+  - 311 Jest tests passing.
+- 2026-10-29: **Spending by category chart** (requested after Phase 7)
+  - Donut chart on Home ("Where it went · October so far", updated with every entry) and in Reports for the month being viewed. The legend rows show each category's percent and amount; tapping a slice or a row opens the transactions behind it.
+  - `domain/chart.ts` `pieSlices`: whole percentages that always add up to 100 (largest remainder), slices in order, and categories with more refunds than spending left out of the drawing with a note. Tests in `tests/domain/chart.test.ts`.
+  - Drawn with `react-native-svg` (new native module: prebuild + pods; the entitlements file is still empty). VoiceOver reads the chart as one sentence ("spent. Food & Dining 66 percent, …").
+  - Largest text sizes: legend names get their own line instead of "G…", and section headers wrap instead of pushing their link off screen (this also fixes Reports' category rows and every other section header).
+  - `tests/e2e/demo.yaml` checks both charts and a drill-down from the legend. All 8 Maestro flows pass on the Simulator; 316 Jest tests.
+- 2026-10-29: **Category chart restyled as a labelled pie** (from a reference screenshot)
+  - A full pie with thin separators, labels outside (category icon, name, percent to one decimal) joined to their slice by a curved line in its colour. Colours by size from a new `CHART_COLORS` palette (coral, orange, sand, yellow, lime, green, aqua, sky, lavender, pink); "Everything else" and anything past the ninth slice are grey. The list under the chart uses the same colours.
+  - `design/pieLayout.ts`: labels go left or right by their slice, at its height, nudged apart so they never overlap (a run of small slices near 12 o'clock fans out), with the chart growing to fit. Unit tested for no overlaps and staying in bounds on narrow and wide screens.
+  - Percentages are now to one decimal and still add up to exactly 100.0% (`pieSlices` works in tenths).
+  - Slices under 1.5% aren't labelled (the list still has them). At the largest text sizes the outside labels are left off and the list carries the names.
+  - 321 Jest tests and all 8 Maestro flows pass on the Simulator.
+- 2026-10-29: **Money Manager data and categories** (one-off move from the Realbyte Money Manager app)
+  - Converted the Money Manager backup (`.mmbak`, a Core Data SQLite file) on a copy of the phone's database, through the app's own services, into a Finance backup the user restores in Backup & restore. The conversion script is not in the repo.
+    - Balances match Money Manager to the paisa. Spending per category matches its Stats screen. Verify my data passes; the backup was restored into a fresh database and checked.
+    - Following the user's answers: an allowance and the balance corrections became opening balances (not income); pay-backs are refunds; entries already in Money Manager went to Recently deleted.
+    - Following the accounting rules: an "Account transfer" between two accounts is one transfer, not spending and income, so Money Manager's "Account transfer" category isn't created.
+  - Money Manager's categories replace the built-in ones in the pickers (the built-in ones are archived, so history keeps them): its order, names and emoji, e.g. 🍜 Food, 🤑 Rent paid, 💄 Beauty, ⏪ pay back (a refund category).
+  - `categoryService`: create, update (name, icon, colour, essential default, income kind) and archive categories, audited. Changing the income kind or essential default changes past figures, so it's refused while a closed month has rows in the category. Tests in `tests/services/categories.test.ts`.
+  - `Icon` draws an emoji when given one instead of an SF Symbol name.
+  - 326 Jest tests passing; demo flow passes.
+- 2026-10-29: **Home shows every category**, like Money Manager's Stats: the chart and list no longer group all but the top four into "Everything else". Each row has its colour, emoji, percent and amount; a refund category (⏪ pay back) is listed with its negative amount and a note that refunds aren't a slice. The "No category" drill-down is titled as such. 326 Jest tests and all 8 Maestro flows pass.
+- 2026-11-16: **Visual redesign: iOS-native look** (requested; branch `apple-redesign`)
+  - Tokens: iOS grouped palette (light, dark, black), eight accents (Teal, Blue, Indigo, Purple, Pink, Orange, Green, Graphite; the old keys still work), each with a two-stop hero gradient. System typeface instead of Inter (SF Pro, SF Rounded for titles and figures); `@expo-google-fonts/inter` removed, so no fonts load at start-up. Type scale moved to iOS sizes (body 17, callout 15, caption 13).
+  - Components: flat cards with continuous 22 pt corners, capsule buttons, sentence-case section headers, `IconTile`, `ListRow`, `StatTile`, `HeroCard`, `Avatar`, `HeroTile`.
+  - Home: date line and greeting with the name large, an avatar (the initial) that opens Settings, the balance card on the accent gradient with the month, budget and safe-to-spend inside it, income and expense tiles, accounts as one grouped list with coloured icon tiles.
+  - Settings: profile card (the name can now be changed), colour and theme first, every row with an icon tile. Welcome and the lock screen get the gradient app tile. Keypad keys are larger with rounded numerals; the entry amount is centred.
+  - Contrast test extended: white and muted-white text on both stops of every hero gradient.
+  - Native chrome (tab bar, alerts, date picker, keyboard) now follows the app's Light / Dark / Black choice (`Appearance.setColorScheme` in `ThemeProvider`); before, a Dark app on a light phone had a light tab bar.
+  - Checked on the iPhone 17 Simulator (Release): all 8 Maestro flows pass. The flows no longer assume October (`₹387 a day`, "Close October", `Finance_2026-10_Report`), and they scroll to Settings rows that moved below the new Appearance section. Not yet installed on the iPhone.
+- 2026-11-17: **Home balance card: rings instead of bars** (requested)
+  - The month and budget bars are replaced by Activity-style rings (`HeroRings` in `design/hero.tsx`): outer = budget used, inner = month gone, percentage in the centre, drawn in over 0.9 s (instant with Reduce Motion). Beside them: "₹X left / of your ₹Y budget", then a two-line key (Spent, month and day).
+  - Without a budget: one smaller ring for the month with the day number in the centre.
+  - The budget drill-down and its VoiceOver label ("Spent … of … budget, N%") are kept; the label now also reads the month and day.
+  - Checked: typecheck, lint, 340 tests, Release build on the iPhone 17 Simulator, `plan.yaml` passes.
+- 2026-11-17: **Less text, donut chart, category tiles, 7-day bars** (requested)
+  - Helper text cut or shortened on about 70 captions, subtitles and empty states across the app (warnings about data loss, passphrases and restore kept).
+  - "Where it went" / "By category": the labelled pie is now a donut with the total in the middle. Tap a slice to select it (it thickens, the others dim, the middle shows its name, amount and share, and its row below is highlighted); tap the middle to open its transactions. Taps are resolved by angle, because react-native-svg doesn't hit-test strokes. `design/pieLayout.ts` and its test are removed (unused).
+  - Transaction rows and the category picker use solid tiles in the category's own colour (grey when there is no category).
+  - Home › month section: "Last 7 days" bars (`WeekBars`, `HomeSummary.week`), today in the accent colour; opens those days' expenses. Test: the bars sum to that drill-down.
+  - e2e: `reports.yaml` and `close.yaml` scroll before two taps (the layout moved), and one assertion follows a shortened caption.
+  - Not done: goals as rings (the app has no goals feature); the ＋ button still floats over list content by design.
+  - Checked: typecheck, lint, Jest, Release build on the iPhone 17 Simulator, all 8 Maestro flows.
+- 2026-11-17: **Entry: category grid instead of a swiping chip row** (requested)
+  - The seven most-used categories plus "All" show as a 4 × 2 grid of coloured tiles with names; a ring marks the chosen one. Nothing to swipe.
+  - To make room: keypad keys 56 → 52 pt, and the date row hides while a note is being typed so payee suggestions clear the keyboard.

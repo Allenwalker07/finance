@@ -1,0 +1,8 @@
+{
+  "name": "home-actions",
+  "version": "1.0.0",
+  "description": "Home Screen quick actions (long-press the app icon) that also work when they cold-start the app",
+  "main": "index.ts",
+  "license": "MIT",
+  "private": true
+}

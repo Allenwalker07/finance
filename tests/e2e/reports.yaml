@@ -1,0 +1,145 @@
+# Phase 3: drill-downs, privacy, Edit Home, tags, filters, saved filters, payee suggestions, Reports, Compare.
+# Builds on transactions.yaml: HDFC ₹200 Food & Dining · SBI +₹1,000 Allowance · HDFC → Cash ₹2,000.
+appId: com.allenc.finance
+---
+- runFlow: transactions.yaml
+
+# 1) Home figures open their rows, and the rows add up
+# The tile can sit under the floating tab bar, so bring it to the middle first.
+- scrollUntilVisible:
+    element: "Expenses, 200 rupees"
+    centerElement: true
+- tapOn: "Expenses, 200 rupees"
+- assertVisible: "Expenses · .*"
+- assertVisible: "1 transaction · ✓ they add up to this amount"
+- takeScreenshot: p3-01-drill-expenses
+- tapOn: "Done"
+- scrollUntilVisible:
+    element: { id: "home-combined" }
+    direction: UP
+- tapOn: { id: "home-combined" }
+- assertVisible: "Combined balance"
+- assertVisible: "Opening balance plus 2 transactions · ✓ they add up to this amount"  # the transfer moves money between included accounts, so it adds 0
+- takeScreenshot: p3-02-drill-combined
+- tapOn: "Done"
+
+# 2) Privacy mode hides balances
+- tapOn: "Hide balances"
+- assertVisible: "HDFC, balance hidden"
+- tapOn: "Show balances"
+- assertVisible: "HDFC, balance 16200 rupees"
+
+# 3) Edit Home: hide the Recent widget, then bring it back
+- scrollUntilVisible:
+    element: "Edit Home"
+    centerElement: true   # otherwise it can sit under the floating tab bar
+- tapOn: "Edit Home"
+- assertVisible: "The balance card always stays at the top."
+- tapOn: { id: "widget-recent" }
+- tapOn: "Done"
+- assertNotVisible: "RECENT"
+- scrollUntilVisible:
+    element: "Edit Home"
+    centerElement: true   # otherwise it can sit under the floating tab bar
+- tapOn: "Edit Home"
+- tapOn: { id: "widget-recent" }
+- tapOn: "Done"
+- scrollUntilVisible:
+    element: "RECENT"
+
+# 4) Tag a transaction, then find it by tag
+- tapOn: "Activity"
+- tapOn: { id: "activity-search" }   # transactions.yaml left "195" in the search box
+- eraseText: 10
+- pressKey: Enter   # hideKeyboard fails on iOS 27; Return dismisses single-line fields
+- tapOn: "Food & Dining, Food & Dining · HDFC, expense 200 rupees"
+- tapOn: "New tag…"
+- inputText: "trip"
+- pressKey: Enter   # Return confirms the dialog; the Simulator's bilingual keyboard can swallow taps on it
+- runFlow:
+    when:
+      visible: "For example “goa trip” or “club”."
+    commands:
+      - tapOn: "Add"
+- assertVisible: "#trip"
+- takeScreenshot: p3-03-tag
+- tapOn: "Done"
+- tapOn: { id: "activity-search" }
+- inputText: "trip"
+- waitForAnimationToEnd
+- assertVisible: "1 transaction · spent ₹200"
+- eraseText: 10
+- pressKey: Enter   # hideKeyboard fails on iOS 27; Return dismisses single-line fields
+
+# 5) Filters + save one
+- tapOn: { id: "activity-filters" }
+- tapOn: "Income"
+- tapOn: "This month"
+- tapOn: "Save filter"
+- inputText: "Money in"
+- pressKey: Enter   # see the tag dialog above
+- runFlow:
+    when:
+      visible: "Save"
+    commands:
+      - tapOn:
+          text: "Save"
+          optional: true
+# (the "Money in" chip tapped below proves it was saved; the toast can be gone by now)
+- tapOn: { id: "filters-done" }
+- assertVisible: "Filters, 2 on"
+- assertVisible: "1 transaction"
+- assertNotVisible: "HDFC → Cash.*"
+- takeScreenshot: p3-04-filtered
+- tapOn: "Clear filters"
+- assertVisible: "HDFC → Cash.*"
+- swipe:   # saved filters come after the quick chips, past the right edge
+    from: "Transfers"
+    direction: LEFT
+- tapOn: "Money in"
+- assertVisible: "Filters, 2 on"
+- tapOn: "Clear filters"
+
+# 6) Payee suggestion: the second entry for a payee gets its usual category, with the reason
+- tapOn: "Add transaction"
+- tapOn: { id: "key-6" }
+- tapOn: { id: "key-0" }
+- tapOn: "Groceries"
+- tapOn: { id: "entry-note" }
+- inputText: "Blinkit"
+- pressKey: Enter   # hideKeyboard fails on iOS 27; Return dismisses single-line fields
+- tapOn: "Save expense ₹60"
+- waitForAnimationToEnd
+- tapOn: "Add transaction"
+- tapOn: { id: "key-4" }
+- tapOn: { id: "key-0" }
+- tapOn: { id: "entry-note" }
+- inputText: "Blin"
+- tapOn: "Blinkit"
+- assertVisible: "Category suggested: Groceries · based on 1 'Blinkit' entry"
+- takeScreenshot: p3-05-suggestion
+- pressKey: Enter   # hideKeyboard fails on iOS 27; Return dismisses single-line fields
+- tapOn: "Save expense ₹40"
+- assertVisible: "Saved ₹40 · Groceries"
+
+# 7) Reports: month view drills down; Compare shows what changed
+- tapOn: "Reports"
+- assertVisible: { id: "report-month" }
+- assertVisible: "Expenses, 300 rupees"
+- takeScreenshot: p3-06-report
+- tapOn: { id: "rep-expenses" }
+- assertVisible: "3 transactions · ✓ they add up to this amount"
+- tapOn: "Done"
+- scrollUntilVisible:
+    element: "BY CATEGORY"
+- takeScreenshot: p3-07-report-categories
+- scrollUntilVisible:
+    element: "DAILY SPENDING"
+- takeScreenshot: p3-08-report-daily
+- scrollUntilVisible:
+    element: "Compare"
+    direction: UP
+- tapOn: "Compare"
+- assertVisible: "Compare needs two months"   # all test data is in this month; getComparison has unit tests
+- assertVisible: "Import older months"
+- takeScreenshot: p3-09-compare

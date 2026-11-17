@@ -1,0 +1,105 @@
+# Quick entry → balances → Activity → edit → delete/undo → duplicate warning.
+# Starts from a fresh install via the onboarding flow (HDFC ₹18,400 · SBI ₹6,500.50 · Cash ₹800).
+appId: com.allenc.finance
+---
+- runFlow: onboarding.yaml
+
+# 1) Expense with a calculator sum: 120+45+30 = ₹195, Food & Dining, default account (HDFC, "first account")
+- tapOn: "Add transaction"
+- tapOn: { id: "key-1" }
+- tapOn: { id: "key-2" }
+- tapOn: { id: "key-0" }
+- tapOn: { id: "key-plus" }
+- tapOn: { id: "key-4" }
+- tapOn: { id: "key-5" }
+- tapOn: { id: "key-plus" }
+- tapOn: { id: "key-3" }
+- tapOn: { id: "key-0" }
+- assertVisible: "= ₹195"
+- tapOn: "Food & Dining"
+- assertVisible: "Account · first account"
+- takeScreenshot: tx-01-entry
+- tapOn: "Save expense ₹195"
+- assertVisible: "Saved ₹195 · Food & Dining"
+
+# 2) Income ₹1,000 Allowance into SBI
+- tapOn: "Add transaction"
+- tapOn: { id: "type-income" }
+- tapOn: { id: "key-1" }
+- tapOn: { id: "key-0" }
+- tapOn: { id: "key-0" }
+- tapOn: { id: "key-0" }
+- tapOn: "Allowance"
+- tapOn: "SBI"
+- tapOn: "Save income ₹1,000"
+- waitForAnimationToEnd
+
+# 3) Transfer ₹2,000 HDFC → Cash
+- tapOn: "Add transaction"
+- tapOn: { id: "type-transfer" }
+- tapOn: { id: "key-2" }
+- tapOn: { id: "key-0" }
+- tapOn: { id: "key-0" }
+- tapOn: { id: "key-0" }
+- tapOn: { text: "HDFC", index: 0 }
+- tapOn: { text: "Cash", index: 1 }
+- takeScreenshot: tx-02-transfer
+- tapOn: "Save transfer ₹2,000"
+- waitForAnimationToEnd
+
+# Balances: HDFC 18,400 − 195 − 2,000 = 16,205 · SBI 7,500.50 · Cash 2,800 · combined 26,505.50
+- assertVisible: "26505 rupees 50 paise"
+- assertVisible: "HDFC, balance 16205 rupees"
+- assertVisible: "SBI, balance 7500 rupees 50 paise"
+- assertVisible: "Cash, balance 2800 rupees"
+# Month: income 1,000, expenses 195 (the transfer is neither)
+- assertVisible: "Income, 1000 rupees"
+- assertVisible: "Expenses, 195 rupees"
+- takeScreenshot: tx-03-home
+
+# 4) Activity: three rows, search by amount
+- tapOn: "Activity"
+- assertVisible: "HDFC → Cash.*"
+- tapOn: { id: "activity-search" }
+- inputText: "195"
+- waitForAnimationToEnd
+- assertNotVisible: "HDFC → Cash.*"
+- takeScreenshot: tx-04-search
+
+# 5) Edit the expense to ₹200
+- tapOn: "Food & Dining, Food & Dining · HDFC, expense 195 rupees"
+- assertVisible: "HISTORY"
+- tapOn: "Edit"
+- tapOn: { id: "key-back" }
+- tapOn: { id: "key-back" }
+- tapOn: { id: "key-back" }
+- tapOn: { id: "key-2" }
+- tapOn: { id: "key-0" }
+- tapOn: { id: "key-0" }
+- tapOn: "Save ₹200"
+- assertVisible: "Changes saved"
+- assertVisible: "Expense 200 rupees"
+- assertVisible: "Edited.*"
+- takeScreenshot: tx-05-detail-edited
+
+# 6) Delete with confirmation, then Undo
+- tapOn: "Delete"
+- tapOn: { text: "Delete", below: "Delete this transaction\\?", above: "Edit" }  # the dialog button, not the footer one
+- assertVisible: "Deleted"
+- tapOn: "Undo"
+- waitForAnimationToEnd
+- tapOn: "Home"
+- assertVisible: "Expenses, 200 rupees"
+
+# 7) Same amount + category + account again within minutes → gentle warning, not a block
+- tapOn: "Add transaction"
+- tapOn: { id: "key-2" }
+- tapOn: { id: "key-0" }
+- tapOn: { id: "key-0" }
+- tapOn: "Food & Dining"
+- tapOn: "Save expense ₹200"
+- assertVisible: "Similar entry already saved"
+- takeScreenshot: tx-06-similar
+- tapOn: "Don’t save"
+- tapOn: "Cancel"
+- assertVisible: "Expenses, 200 rupees"

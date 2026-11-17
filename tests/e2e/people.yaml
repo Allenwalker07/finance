@@ -1,0 +1,104 @@
+# Phase 6: split at entry, people and settling up, lending, recurring payments, notifications.
+# Starts from a fresh install via the onboarding flow (HDFC ₹18,400 · SBI ₹6,500.50 · Cash ₹800).
+appId: com.allenc.finance
+---
+- runFlow: onboarding.yaml
+
+# 1) ₹600 dinner split three ways with two new people: my share ₹200, ₹400 owed to me
+- tapOn: "Add transaction"
+- tapOn: { id: "key-6" }
+- tapOn: { id: "key-0" }
+- tapOn: { id: "key-0" }
+- tapOn: "Food & Dining"
+- tapOn: "Split…"
+- tapOn: { id: "split-new-person" }
+- inputText: "Rahul"
+- pressKey: Enter
+- tapOn: { id: "split-new-person" }
+- inputText: "Meera"
+- pressKey: Enter
+- assertVisible: "Rahul owes you"
+- assertVisible: "Meera owes you"
+- takeScreenshot: p6-01-split-sheet
+- tapOn: "Use this split"
+- assertVisible: "Split with Rahul, Meera · your share ₹200 · ₹400 owed to you"
+- takeScreenshot: p6-02-entry-split
+- tapOn: "Save expense ₹600"
+- waitForAnimationToEnd
+
+# 2) Home: the money-owed widget, then People
+- scrollUntilVisible:
+    element: "People. Owed to you 400 rupees.*"
+    centerElement: true
+- takeScreenshot: p6-03-home-owed
+- tapOn: "People. Owed to you 400 rupees.*"
+- assertVisible: "Rahul, owes you ₹200"
+- assertVisible: "Meera, owes you ₹200"
+- takeScreenshot: p6-04-people
+
+# 3) Rahul settles up in full
+- tapOn: "Rahul, owes you ₹200"
+- tapOn: "Settle up"
+- assertVisible: "Rahul paid you back"
+- tapOn: "Save ₹200"
+- assertVisible: "All settled"
+- takeScreenshot: p6-05-settled
+- tapOn: "Done"
+
+# 4) Lend Meera ₹100 more: she now owes ₹300 (a loan is "money out", never an expense)
+- tapOn: "Meera, owes you ₹200"
+- tapOn: "Lent to Meera"
+- tapOn: { id: "debt-amount" }
+- inputText: "100"
+- pressKey: Enter
+- tapOn: "Save ₹100"
+- assertVisible: "Meera owes you"
+- assertVisible: "300 rupees"
+- assertVisible: "Lent, .*they owe you ₹100 more.*"
+- takeScreenshot: p6-06-person-meera
+- tapOn: "Done"
+- tapOn: "Done"
+
+# 5) A recurring payment that reminds: due today, so it waits to be confirmed
+- scrollUntilVisible:
+    element: "Settings"
+    direction: UP
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Recurring payments & subscriptions.*"
+    centerElement: true
+- tapOn: "Recurring payments & subscriptions.*"
+- tapOn: "New recurring payment"
+- tapOn: { id: "rule-name" }
+- inputText: "Jio"
+- pressKey: Enter
+- tapOn: { id: "rule-amount" }
+- inputText: "299"
+- pressKey: Enter
+- tapOn: "Choose…"
+- tapOn: "Search categories"
+- inputText: "Mobile"
+- tapOn: ".*Mobile recharge"
+- takeScreenshot: p6-07-recurring-edit
+- tapOn: "Save"
+- assertVisible: "Waiting for you"
+- takeScreenshot: p6-08-recurring-due
+- tapOn: "Paid: record it"
+- assertNotVisible: "Waiting for you"
+- assertVisible: "Jio.*reminds you.*"
+- tapOn: "Done"
+
+# 6) Notifications: turning reminders on asks iOS once
+- scrollUntilVisible:
+    element: { id: "notify-enabled" }
+    centerElement: true
+- tapOn: { id: "notify-enabled" }
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn:
+          text: "Allow"
+          optional: true   # the Simulator sometimes accepts it before the tap lands
+- assertVisible: "Evening nudge"
+- takeScreenshot: p6-09-notifications

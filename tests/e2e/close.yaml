@@ -1,0 +1,123 @@
+# Phase 5: month close wizard, reconcile with an adjustment, recap, Verify my data, Excel export, backup passphrase.
+# Starts from a fresh install via the onboarding flow (HDFC ₹18,400 · SBI ₹6,500.50 · Cash ₹800; budget ₹12,000).
+# Closing itself is only possible from a month's last day; the lock is covered by tests/services/period.test.ts.
+appId: com.allenc.finance
+---
+- runFlow: onboarding.yaml
+
+# A ₹200 expense to have something to check
+- tapOn: "Add transaction"
+- tapOn: { id: "key-2" }
+- tapOn: { id: "key-0" }
+- tapOn: { id: "key-0" }
+- tapOn: "Food & Dining"
+- tapOn: "Save expense ₹200"
+- waitForAnimationToEnd
+
+# 1) The wizard opens on this month; reconcile HDFC: the bank shows ₹200 less → an adjustment with a reason
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Close a month.*"
+    centerElement: true
+- tapOn: "Close a month.*"
+- assertVisible: "Close [A-Z][a-z]+"  # this month, whichever it is
+- assertVisible: "0 of 5 checks done.*"
+- takeScreenshot: p5-01-close-wizard
+- tapOn: "HDFC, not checked yet"
+- assertVisible: "Reconcile HDFC"
+- tapOn: { id: "reconcile-statement" }
+- inputText: "18000"
+- pressKey: Enter
+- assertVisible: "The bank has less"
+- tapOn: { id: "reconcile-reason" }
+- inputText: "Vending machine I forgot"
+- pressKey: Enter
+- takeScreenshot: p5-02-reconcile
+- tapOn: "Record adjustment of .*"
+- assertVisible: "HDFC, verified on .*"
+- tapOn: "Mark done"
+- assertVisible: "1 of 5 checks done.*"
+
+# 2) Budget result → recap
+- scrollUntilVisible:
+    element: "See [A-Z][a-z]+’s recap"
+    centerElement: true
+- tapOn: "See [A-Z][a-z]+’s recap"
+- assertVisible: "Monthly recap"
+- assertVisible: ".*under budget"
+- takeScreenshot: p5-03-recap
+- tapOn: "Done"
+
+# 3) Closing waits for the last day
+- scrollUntilVisible:
+    element: "You can close [A-Z][a-z]+ from its last day, .*"
+    centerElement: true
+- takeScreenshot: p5-04-close-lock-step
+- scrollUntilVisible:
+    element: "Done"
+    direction: UP
+- tapOn: "Done"
+
+# 4) Verify my data: every check passes (the adjustment included)
+- scrollUntilVisible:
+    element: "Verify my data.*"
+    centerElement: true
+- tapOn: "Verify my data.*"
+- assertVisible: "Everything checks out"
+- takeScreenshot: p5-05-verify
+- tapOn: "Done"
+
+# 5) Backups: turn on passphrase protection
+- scrollUntilVisible:
+    element: "Backup & restore.*"
+    centerElement: true
+- tapOn: "Backup & restore.*"
+# The Keychain outlives reinstalls, so a key from an earlier run may still be there: start from "off".
+- runFlow:
+    when:
+      visible: "On: backups need your passphrase"
+    commands:
+      - tapOn: "Turn off"
+- scrollUntilVisible:
+    element: "Set a passphrase…"
+    centerElement: true
+- tapOn: "Set a passphrase…"
+- tapOn: { id: "pass-1" }
+- inputText: "correct horse battery"
+- pressKey: Enter   # closes the keyboard, which otherwise covers the second field
+- tapOn: { id: "pass-2" }
+- inputText: "correct horse battery"
+- pressKey: Enter
+- tapOn: "Turn on protection"
+- extendedWaitUntil:
+    visible: "On: backups need your passphrase"
+    timeout: 20000   # scrypt is slow on purpose
+- takeScreenshot: p5-06-backup-protected
+# The page is now shorter than the screen and can stay shifted up after the keyboard closes, with
+# Done off the top; a drag down settles it.
+- swipe:
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Done"
+    direction: UP
+    visibilityPercentage: 100
+- tapOn: "Done"
+
+# 6) Export: the preview, then a file that is checked against the app before the share sheet opens
+- scrollUntilVisible:
+    element: "Export to Excel.*"
+    centerElement: true
+- tapOn: "Export to Excel.*"
+- assertVisible: "Export to Excel"
+- assertVisible: "[A-Z][a-z]+ 20\\d\\d"
+- takeScreenshot: p5-07-export
+- scrollUntilVisible:
+    element: "Generate and share"
+    centerElement: true
+- tapOn: "Generate and share"
+# The share sheet opens only after the file was read back and matched the app (else "Discrepancy found").
+- extendedWaitUntil:
+    visible: "Office Spreadsheet.*"
+    timeout: 20000
+- assertVisible: "Finance_20\\d\\d-\\d\\d_Report"
+- takeScreenshot: p5-08-export-shared

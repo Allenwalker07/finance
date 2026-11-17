@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Finance",
+    "slug": "finance",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.allenc.finance",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "appleTeamId": "AB3PTVTRK6"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "./plugins/withoutPushEntitlement",
+      "expo-sqlite",
+      "expo-sharing",
+      "./plugins/withSceneLifecycle",
+      "expo-router",
+      "expo-font",
+      "@react-native-community/datetimepicker",
+      "expo-secure-store",
+      "expo-notifications",
+      "./plugins/withHomeActions",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Unlock Finance with Face ID, so only you can see your money."
+        }
+      ]
+    ],
+    "scheme": "finance"
+  }
+}

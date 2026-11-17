@@ -1,0 +1,114 @@
+# Phase 4: Plan tab, Budget Editor, safe-to-spend, alerts, explainer, budget vs actual.
+# Starts from a fresh install via the onboarding flow (budget ₹12,000 every month). Amounts that depend on
+# today's date (days left, per-day allowance) are matched loosely; the maths has unit tests.
+appId: com.allenc.finance
+---
+- runFlow: onboarding.yaml
+
+# 1) Plan with only a total budget: safe to spend, and no estimate yet
+- tapOn: "Plan"
+- assertVisible: "Safe to spend today"
+- assertVisible: "Safe to spend today, .* rupees.*"  # may end in paise, depending on the days left
+- assertVisible: "Not enough data yet.*"
+- takeScreenshot: p4-01-plan
+
+# 2) Add a category budget for every month
+- tapOn: { id: "plan-edit" }
+- assertVisible: "Budgets"
+- assertVisible: "Every month"
+- scrollUntilVisible:
+    element: { id: "budget-cat-Food & Dining" }
+    centerElement: true
+- tapOn: { id: "budget-cat-Food & Dining" }
+- inputText: "500"
+- pressKey: Enter   # hideKeyboard fails on iOS 27; Return dismisses single-line fields
+- takeScreenshot: p4-02-editor
+- tapOn: "Save budgets"
+- assertVisible: "Budgets saved for every month"
+- scrollUntilVisible:
+    element: "Food & Dining: spent 0 rupees of 500 rupees.*"
+    centerElement: true   # otherwise it can sit under the floating tab bar
+
+# 3) Spending ₹460 on food crosses 50, 75 and 90% at once: one alert, in the save toast
+- tapOn: "Add transaction"
+- tapOn: { id: "key-4" }
+- tapOn: { id: "key-6" }
+- tapOn: { id: "key-0" }
+- tapOn: "Food & Dining"
+- tapOn: "Save expense ₹460"
+- assertVisible: ".*⚠ Food & Dining: 90% of ₹500 used"
+- takeScreenshot: p4-03-alert-toast
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Food & Dining: spent 460 rupees of 500 rupees.*"
+    centerElement: true   # otherwise it can sit under the floating tab bar
+- takeScreenshot: p4-04-plan-alert
+- scrollUntilVisible:
+    element: "Dismiss budget alerts"
+    direction: UP
+    centerElement: true   # otherwise it can sit under the floating tab bar
+- tapOn: "Dismiss budget alerts"
+- assertNotVisible: "Dismiss budget alerts"
+
+# 4) The same alert doesn't fire twice; going over fires the 100% one
+- tapOn: "Add transaction"
+- tapOn: { id: "key-2" }
+- tapOn: { id: "key-0" }
+- tapOn: "Food & Dining"
+- tapOn: "Save expense ₹20"
+- assertNotVisible: ".*⚠.*"
+- waitForAnimationToEnd
+- tapOn: "Add transaction"
+- tapOn: { id: "key-5" }
+- tapOn: { id: "key-0" }
+- tapOn: "Food & Dining"
+- tapOn: "Save expense ₹50"
+- assertVisible: ".*⚠ Over your Food & Dining budget by ₹30"
+- waitForAnimationToEnd
+
+# 5) A budget card drills down to its rows
+- scrollUntilVisible:
+    element: "Food & Dining: spent 530 rupees of 500 rupees.*"
+    centerElement: true   # otherwise it can sit under the floating tab bar
+- tapOn: "Food & Dining: spent 530 rupees of 500 rupees.*"
+- assertVisible: "3 transactions · ✓ they add up to this amount"
+- tapOn: "Done"
+
+# 6) The explainer: every term, and today's spending drills down
+- scrollUntilVisible:
+    element: { id: "plan-explain" }
+    direction: UP
+    centerElement: true
+- tapOn: { id: "plan-explain" }
+- assertVisible: "How it’s worked out"
+- assertVisible: "Daily allowance.*"
+- takeScreenshot: p4-05-explainer
+- tapOn: "Spent today, .*"
+- assertVisible: "3 transactions · ✓ they add up to this amount"
+- tapOn: "Done"
+- tapOn: "Done"
+
+# 7) This month only: raise the total for this month
+- tapOn: { id: "plan-edit" }
+- tapOn: "This month only"
+- tapOn: { id: "budget-total" }
+- eraseText: 10
+- inputText: "15000"
+- pressKey: Enter
+- tapOn: "Save budgets"
+- assertVisible: "Budgets saved for .*"
+- scrollUntilVisible:
+    element: "Total spending \\(this month only\\): spent 530 rupees of 15000 rupees.*"
+    centerElement: true   # otherwise it can sit under the floating tab bar
+- takeScreenshot: p4-06-plan-month-only
+
+# 8) Home shows safe-to-spend; Reports shows budget vs actual
+- tapOn: "Home"
+- assertVisible: { id: "home-safe-today" }
+- assertVisible: "Spent 530 rupees of 15000 rupees budget.*"
+- takeScreenshot: p4-07-home
+- tapOn: "Reports"
+- scrollUntilVisible:
+    element: "BUDGET VS ACTUAL SO FAR"
+- assertVisible: "Food & Dining: spent 530 rupees of 500 rupees, Over by ₹30"
+- takeScreenshot: p4-08-reports-budget
