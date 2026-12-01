@@ -9,6 +9,7 @@ import { formatINR } from '../../domain/money';
 import type { Period } from '../../domain/period';
 import { getComparison } from '../../services/reportQueries';
 import { useLiveQuery } from '../../state/appDb';
+import { keepsOwnSwipe } from '../nav/useTabSwipe';
 import { monthLabel } from './MonthReportView';
 import { openDrill } from './openDrill';
 
@@ -16,7 +17,7 @@ function MonthChips({ months, value, onChange, label }: { months: Period[]; valu
   return (
     <View style={{ gap: SPACE.xs }}>
       <AppText variant="caption" tone="secondary">{label}</AppText>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: SPACE.sm }}>
+      <ScrollView horizontal {...keepsOwnSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: SPACE.sm }}>
         {[...months].reverse().map((m) => (
           <Chip key={m.key} label={monthLabel(m.start, { short: true })} selected={m.key === value} onPress={() => onChange(m.key)} />
         ))}

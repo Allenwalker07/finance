@@ -10,6 +10,7 @@ import { PAGE as MARGIN, RADIUS, SPACE, TOUCH, TYPE } from '../../design/tokens'
 import type { TxType } from '../../domain/ledger';
 import { formatINR } from '../../domain/money';
 import { localToday } from '../../domain/period';
+import { keepsOwnSwipe } from '../../features/nav/useTabSwipe';
 import { dayHeading } from '../../features/transactions/format';
 import { TxListRow } from '../../features/transactions/TxListRow';
 import { groupByDay, listActivity, type ActivityRow } from '../../services/activityQueries';
@@ -128,7 +129,7 @@ export default function Activity() {
             {filters > 0 && <AppText variant="label" style={{ color: colors.onAccent }}>{String(filters)}</AppText>}
           </Pressable>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: SPACE.sm, paddingBottom: SPACE.sm }}>
+        <ScrollView horizontal {...keepsOwnSwipe} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: SPACE.sm, paddingBottom: SPACE.sm }}>
           {/* First, so it's never scrolled out of sight while filters are on. */}
           {filters > 0 && <Chip label="Clear filters" icon="xmark" onPress={() => setActivityFilter({ ...EMPTY_FILTER, search: f.search })} />}
           {QUICK.map((q, i) => (

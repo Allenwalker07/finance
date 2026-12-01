@@ -186,3 +186,9 @@
 - 2026-11-17: **Entry: category grid instead of a swiping chip row** (requested)
   - The seven most-used categories plus "All" show as a 4 × 2 grid of coloured tiles with names; a ring marks the chosen one. Nothing to swipe.
   - To make room: keypad keys 56 → 52 pt, and the date row hides while a note is being typed so payee suggestions clear the keyboard.
+- 2026-11-17: **Swipe between tabs**
+  - Swiping left or right on a tab page moves to the neighbouring tab (Home · Activity · Reports · Plan), with a light haptic. Only clearly sideways drags count, so vertical scrolling and the sideways filter rows are unaffected (`features/nav/useTabSwipe.ts`, wired in the tab layout). The switch is instant, like tapping the tab; the page doesn't follow the finger.
+  - `tests/features/tabSwipe.test.ts` and a new Maestro flow, `tests/e2e/swipe.yaml`.
+- 2026-12-01: **Automatic renewal of the free signing**
+  - `scripts/install-auto-refresh.sh` sets up an hourly check (`scripts/auto-refresh.sh`) that rebuilds and installs the app over the top (data kept) when the installed build is within two days of its 7-day expiry and the iPhone is reachable over cable or Wi-Fi. It runs inside a small "Finance Refresh" helper app because macOS doesn't let background jobs read the Desktop. Mac notifications report renewals and problems.
+  - `build-ios.sh` no longer picks a phone listed as "unavailable" (the word matched "available"), and `FINANCE_NO_LAUNCH=1` skips opening the app afterwards.
