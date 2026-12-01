@@ -76,6 +76,16 @@ if [ -z "$DEVICE" ] || ! xcrun devicectl device info details --device "$DEVICE" 
 fi
 
 log "renewing on $DEVICE"
+# Xcode reuses its cached profile until that expires, so a renewal would install the same expiry date.
+# Move this app's cached profiles aside; -allowProvisioningUpdates then fetches a fresh 7-day one.
+PROFILES="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+mkdir -p "$STATE/old-profiles"
+for f in "$PROFILES"/*.mobileprovision; do
+  [ -f "$f" ] || continue
+  app_id=$(security cms -D -i "$f" 2>/dev/null | plutil -extract Entitlements.application-identifier raw -o - - 2>/dev/null)
+  case "$app_id" in *".$BUNDLE_ID") mv "$f" "$STATE/old-profiles/" && log "set aside cached profile $(basename "$f")" ;; esac
+done
+ls -t "$STATE/old-profiles"/*.mobileprovision 2>/dev/null | tail -n +6 | while read -r old; do rm -f "$old"; done
 if FINANCE_NO_LAUNCH=1 ./scripts/build-ios.sh "$DEVICE"; then
   profile=build/ios/Build/Products/Release-iphoneos/Finance.app/embedded.mobileprovision
   exp=$(security cms -D -i "$profile" 2>/dev/null | plutil -extract ExpirationDate raw -o - - 2>/dev/null)
