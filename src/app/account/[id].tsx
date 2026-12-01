@@ -1,17 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Alert, Pressable } from 'react-native';
 
-import { AppText, Button, Card, EmptyState, FigureRow, Money, Screen, SectionHeader } from '../../design/components';
+import { AppText, Button, Card, EmptyState, FigureRow, ListRow, Money, Screen, SectionHeader } from '../../design/components';
 import { SPACE, TOUCH } from '../../design/tokens';
 import { summarize } from '../../domain/ledger';
+import { formatINR, parseAmount } from '../../domain/money';
 import { addDays, localToday, periodFor } from '../../domain/period';
 import { openDrill } from '../../features/reports/openDrill';
 import { TxListRow } from '../../features/transactions/TxListRow';
-import { getAccount } from '../../services/accountService';
+import { getAccount, setMinBalance } from '../../services/accountService';
 import { listActivity } from '../../services/activityQueries';
 import { getSetting } from '../../services/setupService';
 import { loadLedger } from '../../services/transactionService';
-import { useLiveQuery } from '../../state/appDb';
+import { getCtx, useLiveQuery } from '../../state/appDb';
 
 export default function AccountDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -50,10 +51,27 @@ export default function AccountDetail() {
         <AppText variant="caption" tone="secondary">
           {account.last_reconciled_at ? `Last verified with the bank on ${new Date(account.last_reconciled_at).toLocaleDateString('en-IN')}` : 'Recorded balance · not yet verified against the bank'}
         </AppText>
+        {account.min_balance > 0 && s.closing < account.min_balance && (
+          <AppText variant="callout" tone="warning" testID="account-below-minimum">
+            {`⚠ ${formatINR(account.min_balance - s.closing)} below the ${formatINR(account.min_balance)} minimum`}
+          </AppText>
+        )}
         {!historyOf && (
           <Button title="Check against the bank" variant="secondary" icon="checkmark.seal" onPress={() => router.push({ pathname: '/reconcile', params: { accountId: id } })} />
         )}
       </Card>
+
+      {!historyOf && (
+        <Card style={{ paddingVertical: SPACE.xs, marginTop: SPACE.md }}>
+          <ListRow
+            title="Minimum balance"
+            caption={account.min_balance > 0 ? 'Not counted in your combined balance or safe to spend' : 'If your bank needs one'}
+            value={account.min_balance > 0 ? formatINR(account.min_balance) : 'None'}
+            onPress={() => askMinBalance(account.id, account.name, account.min_balance)}
+            testID="account-min-balance"
+          />
+        </Card>
+      )}
 
       <SectionHeader title={`${monthName} in this account`} />
       <Card style={{ paddingVertical: SPACE.xs }}>
@@ -86,5 +104,27 @@ export default function AccountDetail() {
         </Card>
       )}
     </Screen>
+  );
+}
+
+/** Ask for the bank's minimum balance; an empty answer or 0 removes it. */
+function askMinBalance(id: string, name: string, current: number) {
+  Alert.prompt(
+    `Minimum balance for ${name}`,
+    'Enter 0 for none.',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Save',
+        onPress: (text?: string) => {
+          const r = parseAmount(text?.trim() ? text : '0');
+          if (!r.ok || r.value < 0) return Alert.alert('That isn’t an amount', 'Enter the minimum in rupees, for example 500.');
+          setMinBalance(getCtx(), id, r.value);
+        },
+      },
+    ],
+    'plain-text',
+    current > 0 ? formatINR(current, { symbol: false }).replace(/,/g, '') : '',
+    'decimal-pad',
   );
 }

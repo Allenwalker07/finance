@@ -78,7 +78,7 @@ export function getDrillDown(db: Db, figure: Figure): DrillView {
   const { accounts, txs } = loadReportLedger(db);
   const d = drillDown(figure, accounts, txs);
   const rows = new Map(listActivityByIds(db, d.lines.map((l) => l.tx.id)).map((r) => [r.id, r]));
-  return { openingPart: d.openingPart, total: d.total, lines: d.lines.map((l) => ({ row: rows.get(l.tx.id)!, amount: l.amount })) };
+  return { openingPart: d.openingPart, minimumsPart: d.minimumsPart, total: d.total, lines: d.lines.map((l) => ({ row: rows.get(l.tx.id)!, amount: l.amount })) };
 }
 
 export interface RecapView {

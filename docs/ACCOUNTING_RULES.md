@@ -76,6 +76,14 @@ When any accounts are chosen as **spending accounts** (Settings › Spending acc
 - An archived account drops out of the set; when none are left, the budget's allowance (6.4) is used again.
 - The Sunday check-in quotes the same Available, D and DailyAmount.
 
+### 6.4b Minimum balance (added 2026-12-01, at the user's request)
+An account can have a **minimum balance** the bank requires (`accounts.min_balance`, paise, ≥ 0; migration 0003; set on the account's page). It is money in the account that isn't yours to spend. Code: `domain/ledger.ts` `balances` / `belowMinimum`, `domain/budget.ts` `spendingAllowance`; tests: `tests/services/minBalance.test.ts`.
+- **Home's combined balance** = Σ balances of accounts in the total − Σ their minimums (`balances().available`). It drills down as a `balance` figure with `lessMinimums`: opening balances + rows − "Minimum balance kept".
+- **Below minimum**: an account in the total whose balance is under its minimum is flagged on Home ("⚠ HDFC is ₹200 below its ₹500 minimum") and in its row. Its shortfall makes the combined balance lower still; it is never clamped.
+- **Safe to spend from spending accounts** (6.4a): `Available = StartBalance − Bills − Minimums` of the chosen accounts; the explainer lists each minimum as a line.
+- **Unchanged**: account balances, reports (opening and closing balances), exports, backups and their integrity check all use the money actually in the accounts. The budget's daily allowance (6.4) doesn't use balances, so a minimum doesn't change it.
+- Changing a minimum changes no past figure, so it isn't blocked by closed months. It is audited.
+
 ### 6.5 Projection (v1.0 simple, v1.1 range)
 - Shown only after **≥ 7 elapsed days and ≥ 5 expense rows** in the period. Otherwise: "Not enough data yet".
 - `Projected = Spent + Fixed_remaining + VariableRate × (D − 1) + (variable portion of today's remaining allowance)`. Simplified for v1.0: `Spent + Fixed_remaining + VariableRate × (D − 1)`.

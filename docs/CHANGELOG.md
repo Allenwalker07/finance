@@ -192,3 +192,9 @@
 - 2026-12-01: **Automatic renewal of the free signing**
   - `scripts/install-auto-refresh.sh` sets up an hourly check (`scripts/auto-refresh.sh`) that rebuilds and installs the app over the top (data kept) when the installed build is within two days of its 7-day expiry and the iPhone is reachable over cable or Wi-Fi. It runs inside a small "Finance Refresh" helper app because macOS doesn't let background jobs read the Desktop. Mac notifications report renewals and problems.
   - `build-ios.sh` no longer picks a phone listed as "unavailable" (the word matched "available"), and `FINANCE_NO_LAUNCH=1` skips opening the app afterwards.
+- 2026-12-01: **Minimum balance** (`ACCOUNTING_RULES.md` §6.4b; migration 0003 adds `accounts.min_balance`)
+  - Set on an account's page (Minimum balance › amount; 0 removes it). Home's combined balance leaves it out ("After ₹500 minimum balance"), and safe to spend from spending accounts sets it aside like a bill (the explainer lists it).
+  - Below the minimum: "⚠ HDFC is ₹200 below its ₹500 minimum" on Home's card, a warning under the account in Accounts and on its page.
+  - Balances, reports, exports and backups still show the money actually in the accounts. The combined balance drill-down shows "Minimum balance kept" so the parts still add up.
+  - `tests/services/minBalance.test.ts`, a 0002 → 0003 upgrade test with data, and steps in `tests/e2e/spending.yaml`.
+  - Fixed: the gradient on Home's card stayed at its first height when the card grew (e.g. once Safe to spend appeared), leaving a flat band at the bottom; it's now sized from layout.

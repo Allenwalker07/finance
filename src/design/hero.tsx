@@ -4,7 +4,7 @@
  * chosen accent (tokens `ACCENTS[..].hero`) and always carry white text, in every theme.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { useReducedMotion } from './a11y';
@@ -16,9 +16,17 @@ import { HERO_TRACK, ON_HERO, RADIUS, SPACE } from './tokens';
 export function GradientFill() {
   const { colors } = useTheme();
   const [from, to] = colors.hero;
+  // Sized from layout, not "100%": an SVG sized in percent keeps its first height when the card
+  // grows (e.g. when Safe to spend appears), leaving a band of flat colour at the bottom.
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    setSize((old) => (old && old.w === w && old.h === h ? old : { w, h }));
+  };
+  if (!size) return <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={onLayout} />;
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg width="100%" height="100%">
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onLayout={onLayout}>
+      <Svg width={size.w} height={size.h}>
         <Defs>
           <LinearGradient id="base" x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor={from} />

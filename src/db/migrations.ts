@@ -174,6 +174,15 @@ ALTER TABLE accounts ADD COLUMN history_of TEXT REFERENCES accounts(id);
 CREATE INDEX idx_tx_tags_tag ON transaction_tags(tag_id);
 `,
   },
+  {
+    version: 3,
+    name: 'account_min_balance',
+    sql: `
+-- The bank's required minimum balance (paise). Left out of Home's combined balance and safe to spend.
+ALTER TABLE accounts ADD COLUMN min_balance INTEGER NOT NULL DEFAULT 0
+  CHECK (typeof(min_balance) = 'integer' AND min_balance >= 0);
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

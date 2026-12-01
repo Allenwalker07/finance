@@ -55,6 +55,40 @@ appId: com.allenc.finance
 - assertVisible: ".*a day from HDFC for the .*"
 - tapOn: "Home"
 
+# Minimum balance: ₹500 in HDFC is left out of the combined balance and set aside in safe to spend
+- scrollUntilVisible:
+    element: "HDFC, balance .*"
+    centerElement: true
+- tapOn: "HDFC, balance .*"
+- tapOn:
+    id: "account-min-balance"
+- assertVisible: "Minimum balance for HDFC"
+- inputText: "500"
+- tapOn: "Save"
+- assertVisible: "Minimum balance, ₹500, Not counted in your combined balance or safe to spend"
+- takeScreenshot: p8-01-account-minimum
+- tapOn: "Done"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "home-combined"
+    direction: UP
+- assertVisible: "After ₹500 minimum balance"
+- takeScreenshot: p8-02-home-minimum
+- tapOn:
+    id: "home-combined"
+- assertVisible: "Minimum balance kept.*"
+- assertVisible: ".*less the minimum balance · ✓ they add up to this amount"
+- tapOn: "Done"
+- waitForAnimationToEnd
+- tapOn:
+    id: "home-safe-today"
+- assertVisible: "− HDFC minimum balance.*"
+- assertVisible: "Left after bills and minimum.*"
+- takeScreenshot: p8-03-explain-minimum
+- tapOn: "Done"
+- waitForAnimationToEnd
+
 # Back to the budget: turn HDFC off again
 - tapOn: "Settings"
 - scrollUntilVisible:

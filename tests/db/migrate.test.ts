@@ -85,10 +85,31 @@ describe('0001 → 0002 (import batches)', () => {
     db.run("INSERT INTO categories (id,kind,name,created_at,updated_at) VALUES ('C','expense','Food',?,?)", [now, now]);
     db.run("INSERT INTO transactions (id,type,date,amount,account_id,category_id,created_at,updated_at) VALUES ('T','expense','2026-10-05',8000,'A','C',?,?)", [now, now]);
 
-    expect(migrate(db)).toEqual({ from: 1, to: 2 });
+    expect(migrate(db, MIGRATIONS.slice(0, 2))).toEqual({ from: 1, to: 2 });
     expect(db.get<{ n: number }>('SELECT count(*) n FROM transactions')!.n).toBe(1);
     expect(db.get<{ b: number }>("SELECT opening_balance - (SELECT sum(amount) FROM transactions) AS b FROM accounts")!.b).toBe(992_000);
     db.run("INSERT INTO import_batches (id,file_name,file_sha256,preset,row_count,created_at) VALUES ('B','a.csv','x','template',1,?)", [now]);
     expect(() => db.run("INSERT INTO import_batches (id,file_name,file_sha256,preset,row_count,created_at) VALUES ('B2','a.csv','x','template',-1,?)", [now])).toThrow(/CHECK/);
+  });
+});
+
+describe('0002 → 0003 (minimum balance)', () => {
+  it('upgrades a v2 database with data: every account gets no minimum, and balances are unchanged', () => {
+    const db = openNodeDb();
+    db.exec('PRAGMA foreign_keys = ON');
+    migrate(db, MIGRATIONS.slice(0, 2));
+    const now = '2026-10-11T08:00:00.000Z';
+    db.run("INSERT INTO spaces (id,name,is_personal,created_at,updated_at) VALUES ('personal','Personal',1,?,?)", [now, now]);
+    db.run("INSERT INTO accounts (id,name,type,opening_balance,opening_date,created_at,updated_at) VALUES ('A','HDFC','bank',1000000,'2026-10-01',?,?)", [now, now]);
+    db.run("INSERT INTO categories (id,kind,name,created_at,updated_at) VALUES ('C','expense','Food',?,?)", [now, now]);
+    db.run("INSERT INTO transactions (id,type,date,amount,account_id,category_id,created_at,updated_at) VALUES ('T','expense','2026-10-05',8000,'A','C',?,?)", [now, now]);
+
+    expect(migrate(db)).toEqual({ from: 2, to: 3 });
+    expect(db.get<{ m: number }>("SELECT min_balance AS m FROM accounts WHERE id = 'A'")!.m).toBe(0);
+    expect(db.get<{ n: number }>('SELECT count(*) n FROM transactions')!.n).toBe(1);
+    expect(db.get<{ b: number }>("SELECT opening_balance - (SELECT sum(amount) FROM transactions) AS b FROM accounts")!.b).toBe(992_000);
+    db.run("UPDATE accounts SET min_balance = 50000 WHERE id = 'A'");
+    expect(() => db.run("UPDATE accounts SET min_balance = -1 WHERE id = 'A'")).toThrow(/CHECK/);
+    expect(() => db.run("UPDATE accounts SET min_balance = 10.5 WHERE id = 'A'")).toThrow(/CHECK/);
   });
 });

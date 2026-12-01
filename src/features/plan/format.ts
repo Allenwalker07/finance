@@ -56,15 +56,16 @@ export function safeToSpendView(spending: SpendingAllowance | null, total: Budge
   if (spending) {
     const from = accountsLabel(spending.accountIds, name);
     const short = spending.short > 0;
+    const needs = spending.billsTotal === 0 && spending.minimumsTotal > 0 ? 'The minimum balance needs' : spending.minimumsTotal > 0 ? 'Bills and the minimum balance need' : 'Bills due need';
     return {
       source: 'accounts',
       safeToday: spending.safeToday,
       outToday: spending.outToday,
       outLabel: `Money out of ${from} today`,
-      caption: short ? `Bills due need ${formatINR(spending.short)} more than ${from} has` : `From ${from} · ${formatINR(spending.perDay)}/day · ${days(spending.daysLeft)} left`,
+      caption: short ? `${needs} ${formatINR(spending.short)} more than ${from} has` : `From ${from} · ${formatINR(spending.perDay)}/day · ${days(spending.daysLeft)} left`,
       sentence: short
-        ? `Bills still due this month need ${formatINR(spending.short)} more than ${from} has, so nothing is safe to spend.`
-        : `${formatINR(spending.perDay)} a day from ${from} for the ${days(spending.daysLeft)} left, including today, after setting aside bills still due.`,
+        ? `${spending.minimumsTotal > 0 ? 'Bills still due and the minimum balance' : 'Bills still due this month'} need ${formatINR(spending.short)} more than ${from} has, so nothing is safe to spend.`
+        : `${formatINR(spending.perDay)} a day from ${from} for the ${days(spending.daysLeft)} left, including today, after setting aside bills still due${spending.minimumsTotal > 0 ? ' and the minimum balance' : ''}.`,
       tone: short ? 'warning' : 'secondary',
     };
   }

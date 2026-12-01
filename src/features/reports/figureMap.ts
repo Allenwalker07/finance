@@ -65,7 +65,7 @@ export function homeFigures(h: HomeSummary): ShownFigure[] {
   return [
     ...spendingFigures(h.spending),
     ...(h.budget ? budgetLineFigures(h.budget) : []),
-    { key: 'combined', label: 'Combined balance', value: h.combined, figure: { kind: 'balance' } },
+    { key: 'combined', label: 'Combined balance', value: h.combined, figure: { kind: 'balance', lessMinimums: true } },
     ...h.accounts.map((a) => ({ key: `account:${a.id}`, label: a.name, value: a.balance, figure: { kind: 'balance', accountId: a.id } as Figure })),
     { key: 'income', label: 'Income this month', value: h.income, figure: { kind: 'income', ...P } },
     { key: 'expenses', label: 'Spent this month', value: h.expenses, figure: { kind: 'expenses', ...P } },

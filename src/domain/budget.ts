@@ -112,7 +112,10 @@ export interface SpendingAllowance {
   /** Bills still due this month from those accounts (including reminders not yet confirmed). */
   bills: Bill[];
   billsTotal: Paise;
-  /** startBalance − billsTotal; negative when the bills need more than there is. */
+  /** The banks' required minimum balances in those accounts, kept aside like a bill. */
+  minimums: { accountId: string; amount: Paise }[];
+  minimumsTotal: Paise;
+  /** startBalance − billsTotal − minimumsTotal; negative when they need more than there is. */
   available: Paise;
   /** D: days left in the period including today; at least 1. */
   daysLeft: number;
@@ -123,7 +126,7 @@ export interface SpendingAllowance {
   outFigure: Figure;
   /** perDay − outToday; negative means "over today". */
   safeToday: Paise;
-  /** How much more the bills need than the accounts hold; 0 when they're covered. */
+  /** How much more the bills (and minimum balances) need than the accounts hold; 0 when they're covered. */
   short: Paise;
 }
 
@@ -152,7 +155,9 @@ export function spendingAllowance(input: {
     else if (tx.date === today) outToday += Math.max(0, -netInto(tx, ids));
   }
   const billsTotal = bills.reduce((s, b) => s + b.amount, 0);
-  const available = startBalance - billsTotal;
+  const minimums = accounts.filter((a) => ids.has(a.id) && (a.minBalance ?? 0) > 0).map((a) => ({ accountId: a.id, amount: a.minBalance! }));
+  const minimumsTotal = minimums.reduce((s, m) => s + m.amount, 0);
+  const available = startBalance - billsTotal - minimumsTotal;
   const daysLeft = Math.max(1, daysRemainingInclusive(today, period));
   const perDay = Math.floor(Math.max(0, available) / daysLeft);
   return {
@@ -161,6 +166,8 @@ export function spendingAllowance(input: {
     startFigure: { kind: 'balance', accountIds, startOf: today },
     bills,
     billsTotal,
+    minimums,
+    minimumsTotal,
     available,
     daysLeft,
     perDay,

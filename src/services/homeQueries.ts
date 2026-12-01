@@ -1,5 +1,5 @@
 import type { SpendingAllowance } from '../domain/budget';
-import { balances, summarize } from '../domain/ledger';
+import { balances, belowMinimum, summarize } from '../domain/ledger';
 import { addDays, periodFor, type ISODate, type Period } from '../domain/period';
 import { categoryBreakdown, dailyExpenses, type DayTotal } from '../domain/summary';
 import type { Db } from '../db/types';
@@ -57,7 +57,12 @@ export interface TopCategory {
 export interface HomeSummary {
   period: Period;
   displayName: string;
+  /** The money that's yours to use: every account in the total, less their minimum balances. */
   combined: number;
+  /** The minimum balances left out of `combined`. */
+  minimums: number;
+  /** Accounts under their minimum balance, with how far under. */
+  belowMinimum: { name: string; minBalance: number; short: number }[];
   accounts: (AccountRow & { balance: number })[];
   income: number;
   expenses: number;
@@ -101,11 +106,14 @@ export function getHomeSummary(db: Db, today: ISODate): HomeSummary {
     return { categoryId: l.categoryId, name: c?.name ?? 'No category', icon: c?.icon ?? null, color: c?.color ?? null, amount: l.amount };
   });
 
+  const names = new Map(listAccounts(db, { includeArchived: true }).map((a) => [a.id, a.name]));
   const backup = db.get<{ last: string | null; shared: string | null }>('SELECT max(created_at) AS last, max(shared_at) AS shared FROM backup_log');
   return {
     period,
     displayName: getSetting<string>(db, 'display_name', ''),
-    combined: bal.combined,
+    combined: bal.available,
+    minimums: bal.minimums,
+    belowMinimum: belowMinimum(accounts, bal.byAccount).map((b) => ({ name: names.get(b.accountId) ?? 'Account', minBalance: b.minBalance, short: b.short })),
     accounts: listAccounts(db).map((a) => ({ ...a, balance: bal.byAccount.get(a.id) ?? 0 })),
     income: s.income,
     expenses: s.expenses,

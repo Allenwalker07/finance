@@ -97,13 +97,18 @@ export default function Home() {
               <Pressable
                 onPress={() => router.push({ pathname: '/account/[id]', params: { id: a.id } })}
                 accessibilityRole="button"
-                accessibilityLabel={`${a.name}, balance ${h.privacy ? 'hidden' : spokenAmount(a.balance)}`}
+                accessibilityLabel={`${a.name}, balance ${h.privacy ? 'hidden' : spokenAmount(a.balance)}${a.min_balance > 0 && a.balance < a.min_balance ? ', below its minimum balance' : ''}`}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: SPACE.md, minHeight: TOUCH + SPACE.md, opacity: pressed ? 0.55 : 1 })}
               >
                 <IconTile name={ACCOUNT_ICONS[a.type] ?? 'circle'} tint={ACCOUNT_TINTS[a.type] ?? 'gray'} />
-                <AppText variant="body" style={{ flex: 1 }} numberOfLines={1}>
-                  {a.name}
-                </AppText>
+                <View style={{ flex: 1 }}>
+                  <AppText variant="body" numberOfLines={1}>
+                    {a.name}
+                  </AppText>
+                  {a.min_balance > 0 && a.balance < a.min_balance && (
+                    <AppText variant="caption" tone="warning" numberOfLines={1}>{`⚠ Below ${formatINR(a.min_balance)} minimum`}</AppText>
+                  )}
+                </View>
                 <Money paise={a.balance} kind="balance" variant="bodyStrong" hidden={h.privacy} />
                 <Icon name="chevron.right" size={13} color={colors.textTertiary} weight="semibold" />
               </Pressable>
@@ -286,6 +291,15 @@ export default function Home() {
             <Pressable onPress={drill('combined')} accessibilityRole="button" accessibilityHint="Shows the transactions behind this amount" testID="home-combined">
               <Money paise={h.combined} kind="balance" variant="hero" hidden={h.privacy} countUp onHero />
             </Pressable>
+            {h.belowMinimum.length > 0 ? (
+              h.belowMinimum.map((m) => (
+                <AppText key={m.name} variant="caption" tone="onHero" testID="home-below-minimum">
+                  {h.privacy ? `⚠ ${m.name} is below its minimum balance` : `⚠ ${m.name} is ${formatINR(m.short)} below its ${formatINR(m.minBalance)} minimum`}
+                </AppText>
+              ))
+            ) : h.minimums > 0 && !h.privacy ? (
+              <AppText variant="caption" tone="onHeroMuted" testID="home-minimums">{`After ${formatINR(h.minimums)} minimum balance`}</AppText>
+            ) : null}
           </View>
 
           {/* The month at a glance: rings instead of bars. Outer = budget used, inner = month gone. */}

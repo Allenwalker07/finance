@@ -66,8 +66,9 @@ export type Figure =
   /**
    * Combined balance (accounts in the total), one account's, or a chosen set's: at the end of `asOf`,
    * or at the start of `startOf` (opening balances up to that day, rows before it).
+   * `lessMinimums`: minus those accounts' minimum balances (Home's combined balance).
    */
-  | { kind: 'balance'; asOf?: ISODate; startOf?: ISODate; accountId?: string; accountIds?: string[] }
+  | { kind: 'balance'; asOf?: ISODate; startOf?: ISODate; accountId?: string; accountIds?: string[]; lessMinimums?: boolean }
   /** Money that left a set of accounts on one day, transaction by transaction (incoming money counts as 0). */
   | { kind: 'outflow'; accountIds: string[]; day: ISODate }
   | { kind: 'account'; accountId: string; flow: AccountFlow; start: ISODate; end: ISODate };
@@ -81,6 +82,8 @@ export interface DrillLine {
 export interface DrillDown {
   /** The part of the figure that isn't a transaction: opening balances. */
   openingPart: Paise;
+  /** Minimum balances taken off the figure (0 unless it's a `balance` figure with `lessMinimums`). */
+  minimumsPart: Paise;
   lines: DrillLine[];
   total: Paise;
 }
@@ -183,9 +186,15 @@ export function drillDown(f: Figure, accounts: readonly LedgerAccount[], txs: re
       total += amount;
     }
   }
+  let minimumsPart = 0;
+  if (f.kind === 'balance' && f.lessMinimums) {
+    const ids = balanceIds(f, accounts);
+    for (const a of accounts) if (ids.has(a.id)) minimumsPart += a.minBalance ?? 0;
+    total -= minimumsPart;
+  }
   // Newest first; the sort is stable, so same-day rows keep their reverse input order.
   lines.sort((a, b) => (a.tx.date < b.tx.date ? 1 : a.tx.date > b.tx.date ? -1 : 0));
-  return { openingPart: base, lines, total };
+  return { openingPart: base, minimumsPart, lines, total };
 }
 
 // ---------------------------------------------------------------------------

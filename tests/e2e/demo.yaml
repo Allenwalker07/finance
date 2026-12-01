@@ -52,8 +52,9 @@ appId: com.allenc.finance
     element: "Recurring payments & subscriptions.*"
     centerElement: true
 - tapOn: "Recurring payments & subscriptions.*"
-- assertVisible: "Waiting for you"
+# Jio is due on the 5th: "Waiting for you" only from then until it's recorded, so don't depend on the date
 - assertVisible: "Jio"
+- assertVisible: ".*Every month on the 5th · reminds you.*"
 - tapOn: "Done"
 - waitForAnimationToEnd
 - tapOn: "People & money owed"

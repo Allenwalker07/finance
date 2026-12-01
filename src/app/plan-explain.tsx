@@ -40,8 +40,15 @@ export default function PlanExplain() {
           {s.bills.map((bill) => (
             <FigureRow key={`${bill.ruleId}:${bill.due}`} label={`− ${bill.name}`} paise={bill.amount} caption={bill.due < today ? `Was due ${shortDate(bill.due)}, not recorded yet` : `Due ${shortDate(bill.due)}`} />
           ))}
+          {s.minimums.map((m) => (
+            <FigureRow key={`min:${m.accountId}`} label={`− ${names.find((x) => x.id === m.accountId)?.name ?? 'Account'} minimum balance`} paise={m.amount} caption="Kept in the account" />
+          ))}
           <Divider />
-          <FigureRow label={s.available < 0 ? 'Bills need more than there is, by' : 'Left after bills still due'} paise={Math.abs(s.available)} strong />
+          <FigureRow
+            label={s.available < 0 ? `${s.minimumsTotal > 0 ? 'Bills and minimum' : 'Bills'} need more than there is, by` : s.minimumsTotal > 0 ? 'Left after bills and minimum' : 'Left after bills still due'}
+            paise={Math.abs(s.available)}
+            strong
+          />
           <Step>{`÷ ${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'} left, counting today${s.available < 0 ? ' (nothing left to share out)' : ''}`}</Step>
           <FigureRow label="Daily amount" paise={s.perDay} strong caption="Rounded down to the paisa" />
           <FigureRow label={`Money out of ${from} today`} paise={s.outToday} kind="expense" onPress={() => openDrill(s.outFigure)} testID="explain-out" />

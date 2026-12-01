@@ -22,6 +22,8 @@ export interface AccountRow {
   last_reconciled_balance: number | null;
   /** Set on an archived "history" account holding imported rows from before this account's opening date. */
   history_of: string | null;
+  /** The bank's required minimum balance, in paise (0 = none). */
+  min_balance: number;
   created_at: string;
   updated_at: string;
 }
@@ -60,7 +62,21 @@ export function listAccounts(db: Db, { includeArchived = false } = {}): AccountR
 }
 
 export function toLedgerAccount(r: AccountRow): LedgerAccount {
-  return { id: r.id, openingBalance: r.opening_balance, openingDate: r.opening_date, includeInTotal: r.include_in_total === 1 };
+  return { id: r.id, openingBalance: r.opening_balance, openingDate: r.opening_date, includeInTotal: r.include_in_total === 1, minBalance: r.min_balance ?? 0 };
+}
+
+/**
+ * Set the bank's required minimum balance (0 removes it). It only changes what Home and safe to
+ * spend count as yours today; balances and reports are unchanged, so closed months don't block it.
+ */
+export function setMinBalance(ctx: Ctx, id: string, paise: number): void {
+  if (!Number.isSafeInteger(paise) || paise < 0) throw new ValidationError(['The minimum balance must be zero or more']);
+  ctx.db.transaction((db) => {
+    const before = getAccount(db, id);
+    if (before.min_balance === paise) return;
+    db.run('UPDATE accounts SET min_balance = ?, updated_at = ? WHERE id = ?', [paise, ctx.now(), id]);
+    audit(db, ctx, 'account', id, 'update', before, getAccount(db, id));
+  });
 }
 
 export function createAccount(ctx: Ctx, input: AccountInput): string {

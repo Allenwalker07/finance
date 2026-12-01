@@ -55,6 +55,8 @@ export interface LedgerAccount {
   /** The opening balance is the balance at the start of this date. */
   openingDate: ISODate;
   includeInTotal: boolean;
+  /** The bank's required minimum balance: kept out of the money Home and safe to spend count as yours. */
+  minBalance?: Paise;
 }
 
 // ---------------------------------------------------------------------------
@@ -238,8 +240,25 @@ export function balances(accounts: readonly LedgerAccount[], txs: readonly Ledge
     }
   }
   let combined = 0;
-  for (const a of accounts) if (a.includeInTotal) combined += byAccount.get(a.id)!;
-  return { byAccount, combined };
+  let minimums = 0;
+  for (const a of accounts) {
+    if (!a.includeInTotal) continue;
+    combined += byAccount.get(a.id)!;
+    minimums += a.minBalance ?? 0;
+  }
+  // `combined` is the money actually there (reports, backups); `available` leaves out minimum balances.
+  return { byAccount, combined, minimums, available: combined - minimums };
+}
+
+/** Accounts in the total whose balance is under their minimum, with how far under. */
+export function belowMinimum(accounts: readonly LedgerAccount[], byAccount: ReadonlyMap<string, Paise>): { accountId: string; minBalance: Paise; short: Paise }[] {
+  const out: { accountId: string; minBalance: Paise; short: Paise }[] = [];
+  for (const a of accounts) {
+    const min = a.minBalance ?? 0;
+    const bal = byAccount.get(a.id) ?? 0;
+    if (a.includeInTotal && min > 0 && bal < min) out.push({ accountId: a.id, minBalance: min, short: min - bal });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------

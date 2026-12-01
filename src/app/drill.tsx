@@ -64,9 +64,10 @@ export default function Drill() {
             ? d.openingPart !== 0
               ? 'Opening balance only; no transactions'
               : 'No transactions'
-            : `${d.openingPart !== 0 ? 'Opening balance plus ' : ''}${d.lines.length} transaction${d.lines.length === 1 ? '' : 's'} · ✓ they add up to this amount`}
+            : `${d.openingPart !== 0 ? 'Opening balance plus ' : ''}${d.lines.length} transaction${d.lines.length === 1 ? '' : 's'}${d.minimumsPart !== 0 ? ', less the minimum balance' : ''} · ✓ they add up to this amount`}
         </AppText>
         {d.openingPart !== 0 && <FigureRow label="Opening balance" paise={d.openingPart} kind="balance" />}
+        {d.minimumsPart !== 0 && <FigureRow label="Minimum balance kept" paise={-d.minimumsPart} kind="balance" />}
       </Card>
       {d.lines.length > 0 && (
         <AppText variant="caption" tone="secondary">
