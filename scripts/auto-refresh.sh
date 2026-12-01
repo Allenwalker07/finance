@@ -19,6 +19,12 @@ REFRESH_BEFORE_HOURS=48
 BUNDLE_ID=com.allenc.finance
 mkdir -p "$STATE"
 
+# Keep the log small: each renewal adds a few thousand lines of build output.
+LOGFILE="$HOME/Library/Logs/FinanceRefresh.log"
+if [ -f "$LOGFILE" ] && [ "$(stat -f %z "$LOGFILE")" -gt 2000000 ]; then
+  tail -n 6000 "$LOGFILE" >"$LOGFILE.tmp" && cat "$LOGFILE.tmp" >"$LOGFILE" && rm -f "$LOGFILE.tmp"
+fi
+
 now=$(date +%s)
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*"; }
 notify() { osascript -e "display notification \"$2\" with title \"$1\"" >/dev/null 2>&1 || true; }
