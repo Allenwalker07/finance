@@ -25,6 +25,7 @@ import { getHomeSummary, type HomeSummary, type HomeWidget } from '../../service
 import { snoozeClose } from '../../services/periodService';
 import { setSetting } from '../../services/setupService';
 import { getCtx, useLiveQuery } from '../../state/appDb';
+import { TabPage } from '../../features/nav/TabPage';
 
 const ACCOUNT_ICONS: Record<string, string> = {
   bank: 'building.columns',
@@ -241,185 +242,187 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen
-        header={
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.md }}>
-            <View style={{ flex: 1 }}>
-              <AppText variant="eyebrow" tone="secondary">
-                {`${new Date(`${today}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}`.toUpperCase()}
-              </AppText>
-              {/* One element for VoiceOver: "Good evening, Alex". */}
-              <View accessible accessibilityRole="header" accessibilityLabel={h.displayName ? `${greetingPart()}, ${h.displayName}` : greetingPart()}>
-                {h.displayName ? (
-                  <>
-                    <AppText variant="heading" tone="secondary" style={{ marginTop: SPACE.xs }}>{`${greetingPart()},`}</AppText>
-                    <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{h.displayName}</AppText>
-                  </>
-                ) : (
-                  <AppText variant="title" style={{ marginTop: SPACE.xs }}>{greetingPart()}</AppText>
-                )}
-              </View>
-            </View>
-            <Pressable
-              onPress={() => router.push('/settings')}
-              accessibilityRole="button"
-              accessibilityLabel="Settings"
-              hitSlop={4}
-              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-            >
-              <Avatar name={h.displayName} size={TOUCH} />
-            </Pressable>
-          </View>
-        }
-      >
-        {/* Hero: today's picture, on the accent gradient */}
-        <HeroCard style={{ gap: SPACE.md }}>
-          <View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <AppText variant="label" tone="onHeroMuted">
-                Combined balance
-              </AppText>
-              <Pressable
-                onPress={() => setSetting(getCtx().db, 'privacy_mode', !h.privacy)}
-                accessibilityRole="button"
-                accessibilityLabel={h.privacy ? 'Show balances' : 'Hide balances'}
-                testID="privacy-toggle"
-                style={{ width: TOUCH, height: TOUCH, alignItems: 'flex-end', justifyContent: 'center', marginVertical: -SPACE.md }}
-              >
-                <Icon name={h.privacy ? 'eye.slash.fill' : 'eye.fill'} size={20} color={HERO_ICON} />
-              </Pressable>
-            </View>
-            <Pressable onPress={drill('combined')} accessibilityRole="button" accessibilityHint="Shows the transactions behind this amount" testID="home-combined">
-              <Money paise={h.combined} kind="balance" variant="hero" hidden={h.privacy} countUp onHero />
-            </Pressable>
-            {h.belowMinimum.length > 0 ? (
-              h.belowMinimum.map((m) => (
-                <AppText key={m.name} variant="caption" tone="onHero" testID="home-below-minimum">
-                  {h.privacy ? `⚠ ${m.name} is below its minimum balance` : `⚠ ${m.name} is ${formatINR(m.short)} below its ${formatINR(m.minBalance)} minimum`}
+      <TabPage route="/">
+        <Screen
+          header={
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.md }}>
+              <View style={{ flex: 1 }}>
+                <AppText variant="eyebrow" tone="secondary">
+                  {`${new Date(`${today}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}`.toUpperCase()}
                 </AppText>
-              ))
-            ) : h.minimums > 0 && !h.privacy ? (
-              <AppText variant="caption" tone="onHeroMuted" testID="home-minimums">{`After ${formatINR(h.minimums)} minimum balance`}</AppText>
-            ) : null}
-            {h.lowBalance.map((w) => (
+                {/* One element for VoiceOver: "Good evening, Alex". */}
+                <View accessible accessibilityRole="header" accessibilityLabel={h.displayName ? `${greetingPart()}, ${h.displayName}` : greetingPart()}>
+                  {h.displayName ? (
+                    <>
+                      <AppText variant="heading" tone="secondary" style={{ marginTop: SPACE.xs }}>{`${greetingPart()},`}</AppText>
+                      <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{h.displayName}</AppText>
+                    </>
+                  ) : (
+                    <AppText variant="title" style={{ marginTop: SPACE.xs }}>{greetingPart()}</AppText>
+                  )}
+                </View>
+              </View>
               <Pressable
-                key={w.accountId}
-                onPress={() => router.push({ pathname: '/account/[id]', params: { id: w.accountId } })}
+                onPress={() => router.push('/settings')}
                 accessibilityRole="button"
-                accessibilityHint="Opens the account"
-                testID="home-low-balance"
+                accessibilityLabel="Settings"
+                hitSlop={4}
+                style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
               >
-                <AppText variant="caption" tone="onHero">{lowBalanceText(w, today, addDays(today, 1), h.privacy)}</AppText>
+                <Avatar name={h.displayName} size={TOUCH} />
               </Pressable>
-            ))}
-          </View>
-
-          {/* The month at a glance: rings instead of bars. Outer = budget used, inner = month gone. */}
-          {b ? (
-            <Pressable
-              onPress={drill(`budget:${b.key}`)}
-              accessibilityRole="button"
-              accessibilityLabel={`Spent ${spokenAmount(b.spent)} of ${spokenAmount(b.amount)} budget, ${percent(b.used)}${over ? ', over budget' : ahead ? ', ahead of pace' : ''}. ${monthName}, day ${day} of ${len}`}
-              style={({ pressed }) => ({ flexDirection: large ? 'column' : 'row', alignItems: large ? 'flex-start' : 'center', gap: SPACE.lg, opacity: pressed ? 0.75 : 1 })}
-            >
-              <HeroRings outer={b.used} inner={elapsed} center={percent(b.used)} />
-              <View style={{ flex: large ? undefined : 1, gap: SPACE.sm }}>
-                <View>
-                  {/* On the gradient the ⚠ and the words carry the warning, not a colour. */}
-                  <AppText variant="heading" tone="onHero" tabular numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                    {over ? `${formatINR(-b.left)} over ⚠` : `${formatINR(b.left)} left`}
+            </View>
+          }
+        >
+          {/* Hero: today's picture, on the accent gradient */}
+          <HeroCard style={{ gap: SPACE.md }}>
+            <View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <AppText variant="label" tone="onHeroMuted">
+                  Combined balance
+                </AppText>
+                <Pressable
+                  onPress={() => setSetting(getCtx().db, 'privacy_mode', !h.privacy)}
+                  accessibilityRole="button"
+                  accessibilityLabel={h.privacy ? 'Show balances' : 'Hide balances'}
+                  testID="privacy-toggle"
+                  style={{ width: TOUCH, height: TOUCH, alignItems: 'flex-end', justifyContent: 'center', marginVertical: -SPACE.md }}
+                >
+                  <Icon name={h.privacy ? 'eye.slash.fill' : 'eye.fill'} size={20} color={HERO_ICON} />
+                </Pressable>
+              </View>
+              <Pressable onPress={drill('combined')} accessibilityRole="button" accessibilityHint="Shows the transactions behind this amount" testID="home-combined">
+                <Money paise={h.combined} kind="balance" variant="hero" hidden={h.privacy} countUp onHero />
+              </Pressable>
+              {h.belowMinimum.length > 0 ? (
+                h.belowMinimum.map((m) => (
+                  <AppText key={m.name} variant="caption" tone="onHero" testID="home-below-minimum">
+                    {h.privacy ? `⚠ ${m.name} is below its minimum balance` : `⚠ ${m.name} is ${formatINR(m.short)} below its ${formatINR(m.minBalance)} minimum`}
                   </AppText>
-                  <AppText variant="caption" tone="onHeroMuted" tabular>{`of your ${formatINR(b.amount)} budget`}</AppText>
-                </View>
-                <View style={{ gap: 2 }}>
-                  <RingLegend text={`Spent ${formatINR(b.spent)}${ahead ? ' · ahead of pace ⚠' : ''}`} strong={ahead} />
-                  <RingLegend text={`${monthName} · day ${day} of ${len}`} inner />
-                </View>
-              </View>
-            </Pressable>
-          ) : (
-            <View accessible accessibilityLabel={`${monthName}, day ${day} of ${len}`} style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.lg }}>
-              <HeroRings outer={elapsed} center={String(day)} size={72} />
-              <View style={{ flex: 1 }}>
-                <AppText variant="heading" tone="onHero">{monthName}</AppText>
-                <AppText variant="caption" tone="onHeroMuted">{`Day ${day} of ${len} · ${len - day === 0 ? 'last day' : `${len - day} to go`}`}</AppText>
-              </View>
+                ))
+              ) : h.minimums > 0 && !h.privacy ? (
+                <AppText variant="caption" tone="onHeroMuted" testID="home-minimums">{`After ${formatINR(h.minimums)} minimum balance`}</AppText>
+              ) : null}
+              {h.lowBalance.map((w) => (
+                <Pressable
+                  key={w.accountId}
+                  onPress={() => router.push({ pathname: '/account/[id]', params: { id: w.accountId } })}
+                  accessibilityRole="button"
+                  accessibilityHint="Opens the account"
+                  testID="home-low-balance"
+                >
+                  <AppText variant="caption" tone="onHero">{lowBalanceText(w, today, addDays(today, 1), h.privacy)}</AppText>
+                </Pressable>
+              ))}
             </View>
-          )}
-          {safe ? (
-            <Pressable
-              onPress={() => router.push('/plan-explain')}
-              accessibilityRole="button"
-              accessibilityLabel={
-                hideSafe ? 'Safe to spend today, hidden' : safe.safeToday < 0 ? `${spokenAmount(-safe.safeToday)} over today. ${safe.caption}` : `Safe to spend today, ${spokenAmount(safe.safeToday)}. ${safe.caption}`
-              }
-              accessibilityHint="Shows how it is worked out"
-              testID="home-safe-today"
-              style={({ pressed }) => [HERO_PANEL_STYLE, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.md, minHeight: TOUCH + SPACE.md, opacity: pressed ? 0.75 : 1 }]}
-            >
-              <View style={{ flex: 1 }}>
-                <AppText variant="label" tone="onHero">Safe to spend today</AppText>
-                <AppText variant="caption" tone="onHeroMuted">{hideSafe ? 'From your spending accounts' : `${safe.tone === 'warning' ? '⚠ ' : ''}${safe.caption}`}</AppText>
-              </View>
-              {safe.safeToday < 0 && !hideSafe ? (
-                <AppText variant="heading" tone="onHero" tabular>{`${formatINR(-safe.safeToday)} over`}</AppText>
-              ) : (
-                <Money paise={safe.safeToday} variant="heading" hidden={hideSafe} onHero />
-              )}
-              <Icon name="chevron.right" size={12} color={HERO_ICON} weight="semibold" />
-            </Pressable>
-          ) : (
-            !b && (
-              <Pressable onPress={() => router.push('/budget-edit')} accessibilityRole="button" style={({ pressed }) => [HERO_PANEL_STYLE, { minHeight: TOUCH + SPACE.sm, flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, opacity: pressed ? 0.75 : 1 }]}>
-                <AppText variant="callout" tone="onHero" style={{ flex: 1 }}>Set a budget to see what’s safe to spend each day →</AppText>
+
+            {/* The month at a glance: rings instead of bars. Outer = budget used, inner = month gone. */}
+            {b ? (
+              <Pressable
+                onPress={drill(`budget:${b.key}`)}
+                accessibilityRole="button"
+                accessibilityLabel={`Spent ${spokenAmount(b.spent)} of ${spokenAmount(b.amount)} budget, ${percent(b.used)}${over ? ', over budget' : ahead ? ', ahead of pace' : ''}. ${monthName}, day ${day} of ${len}`}
+                style={({ pressed }) => ({ flexDirection: large ? 'column' : 'row', alignItems: large ? 'flex-start' : 'center', gap: SPACE.lg, opacity: pressed ? 0.75 : 1 })}
+              >
+                <HeroRings outer={b.used} inner={elapsed} center={percent(b.used)} />
+                <View style={{ flex: large ? undefined : 1, gap: SPACE.sm }}>
+                  <View>
+                    {/* On the gradient the ⚠ and the words carry the warning, not a colour. */}
+                    <AppText variant="heading" tone="onHero" tabular numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                      {over ? `${formatINR(-b.left)} over ⚠` : `${formatINR(b.left)} left`}
+                    </AppText>
+                    <AppText variant="caption" tone="onHeroMuted" tabular>{`of your ${formatINR(b.amount)} budget`}</AppText>
+                  </View>
+                  <View style={{ gap: 2 }}>
+                    <RingLegend text={`Spent ${formatINR(b.spent)}${ahead ? ' · ahead of pace ⚠' : ''}`} strong={ahead} />
+                    <RingLegend text={`${monthName} · day ${day} of ${len}`} inner />
+                  </View>
+                </View>
               </Pressable>
-            )
-          )}
-        </HeroCard>
-
-        {h.alerts.length > 0 && (
-          <Card onPress={() => router.push('/plan')} accessibilityLabel={`Budget alerts. ${h.alerts.map(alertText).join('. ')}`} style={{ marginTop: SPACE.md, gap: SPACE.xs }}>
-            {h.alerts.map((a) => (
-              <View key={a.key} style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.sm }}>
-                <Icon name="exclamationmark.triangle" size={16} color={colors.warning} />
-                <AppText variant="callout" tone="warning" style={{ flex: 1 }}>{alertText(a)}</AppText>
+            ) : (
+              <View accessible accessibilityLabel={`${monthName}, day ${day} of ${len}`} style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.lg }}>
+                <HeroRings outer={elapsed} center={String(day)} size={72} />
+                <View style={{ flex: 1 }}>
+                  <AppText variant="heading" tone="onHero">{monthName}</AppText>
+                  <AppText variant="caption" tone="onHeroMuted">{`Day ${day} of ${len} · ${len - day === 0 ? 'last day' : `${len - day} to go`}`}</AppText>
+                </View>
               </View>
-            ))}
-          </Card>
-        )}
+            )}
+            {safe ? (
+              <Pressable
+                onPress={() => router.push('/plan-explain')}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  hideSafe ? 'Safe to spend today, hidden' : safe.safeToday < 0 ? `${spokenAmount(-safe.safeToday)} over today. ${safe.caption}` : `Safe to spend today, ${spokenAmount(safe.safeToday)}. ${safe.caption}`
+                }
+                accessibilityHint="Shows how it is worked out"
+                testID="home-safe-today"
+                style={({ pressed }) => [HERO_PANEL_STYLE, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.md, minHeight: TOUCH + SPACE.md, opacity: pressed ? 0.75 : 1 }]}
+              >
+                <View style={{ flex: 1 }}>
+                  <AppText variant="label" tone="onHero">Safe to spend today</AppText>
+                  <AppText variant="caption" tone="onHeroMuted">{hideSafe ? 'From your spending accounts' : `${safe.tone === 'warning' ? '⚠ ' : ''}${safe.caption}`}</AppText>
+                </View>
+                {safe.safeToday < 0 && !hideSafe ? (
+                  <AppText variant="heading" tone="onHero" tabular>{`${formatINR(-safe.safeToday)} over`}</AppText>
+                ) : (
+                  <Money paise={safe.safeToday} variant="heading" hidden={hideSafe} onHero />
+                )}
+                <Icon name="chevron.right" size={12} color={HERO_ICON} weight="semibold" />
+              </Pressable>
+            ) : (
+              !b && (
+                <Pressable onPress={() => router.push('/budget-edit')} accessibilityRole="button" style={({ pressed }) => [HERO_PANEL_STYLE, { minHeight: TOUCH + SPACE.sm, flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, opacity: pressed ? 0.75 : 1 }]}>
+                  <AppText variant="callout" tone="onHero" style={{ flex: 1 }}>Set a budget to see what’s safe to spend each day →</AppText>
+                </Pressable>
+              )
+            )}
+          </HeroCard>
 
-        <SigningBanner />
-        {h.closeCandidate && <CloseCard period={h.closeCandidate} />}
-        {h.dueReminders.length > 0 && (
-          <Card onPress={() => router.push('/recurring')} accessibilityLabel={`${h.dueReminders.length} recurring payment${h.dueReminders.length === 1 ? '' : 's'} to confirm`} style={{ marginTop: SPACE.md, flexDirection: 'row', alignItems: 'center', gap: SPACE.md }}>
-            <IconTile name="bell.badge.fill" tint="orange" size={40} />
-            <View style={{ flex: 1 }}>
-              <AppText variant="bodyStrong">{h.dueReminders.length === 1 ? `${ruleName(h.dueReminders[0].rule)} is due` : `${h.dueReminders.length} payments are due`}</AppText>
-              <AppText variant="caption" tone="secondary">Tap to record them once paid, or skip.</AppText>
-            </View>
-            <Icon name="chevron.right" size={14} color={colors.textTertiary} />
-          </Card>
-        )}
+          {h.alerts.length > 0 && (
+            <Card onPress={() => router.push('/plan')} accessibilityLabel={`Budget alerts. ${h.alerts.map(alertText).join('. ')}`} style={{ marginTop: SPACE.md, gap: SPACE.xs }}>
+              {h.alerts.map((a) => (
+                <View key={a.key} style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.sm }}>
+                  <Icon name="exclamationmark.triangle" size={16} color={colors.warning} />
+                  <AppText variant="callout" tone="warning" style={{ flex: 1 }}>{alertText(a)}</AppText>
+                </View>
+              ))}
+            </Card>
+          )}
 
-        {h.transactionCount === 0 && (
-          <Card onPress={() => router.push('/entry')} accessibilityLabel="Log your first expense" style={{ marginTop: SPACE.md, flexDirection: 'row', alignItems: 'center', gap: SPACE.md }}>
-            <IconTile name="square.and.pencil" tint="accent" size={40} />
-            <View style={{ flex: 1 }}>
-              <AppText variant="bodyStrong">Log your first expense</AppText>
-              <AppText variant="caption" tone="secondary">
-                Tap + whenever you spend.
-              </AppText>
-            </View>
-            <Icon name="chevron.right" size={16} color={colors.textTertiary} />
-          </Card>
-        )}
+          <SigningBanner />
+          {h.closeCandidate && <CloseCard period={h.closeCandidate} />}
+          {h.dueReminders.length > 0 && (
+            <Card onPress={() => router.push('/recurring')} accessibilityLabel={`${h.dueReminders.length} recurring payment${h.dueReminders.length === 1 ? '' : 's'} to confirm`} style={{ marginTop: SPACE.md, flexDirection: 'row', alignItems: 'center', gap: SPACE.md }}>
+              <IconTile name="bell.badge.fill" tint="orange" size={40} />
+              <View style={{ flex: 1 }}>
+                <AppText variant="bodyStrong">{h.dueReminders.length === 1 ? `${ruleName(h.dueReminders[0].rule)} is due` : `${h.dueReminders.length} payments are due`}</AppText>
+                <AppText variant="caption" tone="secondary">Tap to record them once paid, or skip.</AppText>
+              </View>
+              <Icon name="chevron.right" size={14} color={colors.textTertiary} />
+            </Card>
+          )}
 
-        {h.widgets.filter((w) => w.visible).map((w) => (
-          <View key={w.id}>{widgets[w.id]()}</View>
-        ))}
+          {h.transactionCount === 0 && (
+            <Card onPress={() => router.push('/entry')} accessibilityLabel="Log your first expense" style={{ marginTop: SPACE.md, flexDirection: 'row', alignItems: 'center', gap: SPACE.md }}>
+              <IconTile name="square.and.pencil" tint="accent" size={40} />
+              <View style={{ flex: 1 }}>
+                <AppText variant="bodyStrong">Log your first expense</AppText>
+                <AppText variant="caption" tone="secondary">
+                  Tap + whenever you spend.
+                </AppText>
+              </View>
+              <Icon name="chevron.right" size={16} color={colors.textTertiary} />
+            </Card>
+          )}
 
-        <Button title="Edit Home" variant="ghost" icon="slider.horizontal.3" onPress={() => router.push('/edit-home')} style={{ marginTop: SPACE.lg }} />
-      </Screen>
+          {h.widgets.filter((w) => w.visible).map((w) => (
+            <View key={w.id}>{widgets[w.id]()}</View>
+          ))}
+
+          <Button title="Edit Home" variant="ghost" icon="slider.horizontal.3" onPress={() => router.push('/edit-home')} style={{ marginTop: SPACE.lg }} />
+        </Screen>
+      </TabPage>
       <AddButton onPress={() => router.push('/entry')} />
     </View>
   );

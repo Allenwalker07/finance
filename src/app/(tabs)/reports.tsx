@@ -10,6 +10,7 @@ import { CompareView } from '../../features/reports/CompareView';
 import { MonthReport, monthLabel } from '../../features/reports/MonthReportView';
 import { availableMonths, getMonthReport } from '../../services/reportQueries';
 import { useLiveQuery } from '../../state/appDb';
+import { TabPage } from '../../features/nav/TabPage';
 
 export default function Reports() {
   const { colors } = useTheme();
@@ -43,48 +44,50 @@ export default function Reports() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen
-        title="Reports"
-        headerRight={
-          <Pressable onPress={() => router.push('/import')} accessibilityRole="button" accessibilityLabel="Import from a spreadsheet" style={{ width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="square.and.arrow.down" size={22} color={colors.textSecondary} />
-          </Pressable>
-        }
-      >
-        <Segmented
-          options={[
-            { value: 'month', label: 'Month' },
-            { value: 'compare', label: 'Compare' },
-          ]}
-          value={mode}
-          onChange={setMode}
-        />
-        <View style={{ height: SPACE.lg }} />
-        {mode === 'month' ? (
-          <>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACE.md }}>
-              {arrow(-1)}
-              <View style={{ alignItems: 'center' }}>
-                <AppText variant="heading" accessibilityRole="header" testID="report-month">
-                  {monthLabel(view.report.period.start)}
-                </AppText>
-                {view.isCurrent && <AppText variant="caption" tone="secondary">So far this month</AppText>}
-              </View>
-              {arrow(1)}
-            </View>
-            <MonthReport v={view} />
-          </>
-        ) : months.length < 2 ? (
-          <EmptyState
-            icon="chart.bar"
-            title="Compare needs two months"
-            body={`Your records start in ${monthLabel(months[0].start)}. You can compare once next month begins, or import older months from a spreadsheet.`}
-            action={<Button title="Import older months" variant="secondary" onPress={() => router.push('/import')} />}
+      <TabPage route="/reports">
+        <Screen
+          title="Reports"
+          headerRight={
+            <Pressable onPress={() => router.push('/import')} accessibilityRole="button" accessibilityLabel="Import from a spreadsheet" style={{ width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="square.and.arrow.down" size={22} color={colors.textSecondary} />
+            </Pressable>
+          }
+        >
+          <Segmented
+            options={[
+              { value: 'month', label: 'Month' },
+              { value: 'compare', label: 'Compare' },
+            ]}
+            value={mode}
+            onChange={setMode}
           />
-        ) : (
-          <CompareView months={months} baseKey={baseKey} curKey={key} onBase={setBaseKey} onCur={setKey} today={today} />
-        )}
-      </Screen>
+          <View style={{ height: SPACE.lg }} />
+          {mode === 'month' ? (
+            <>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACE.md }}>
+                {arrow(-1)}
+                <View style={{ alignItems: 'center' }}>
+                  <AppText variant="heading" accessibilityRole="header" testID="report-month">
+                    {monthLabel(view.report.period.start)}
+                  </AppText>
+                  {view.isCurrent && <AppText variant="caption" tone="secondary">So far this month</AppText>}
+                </View>
+                {arrow(1)}
+              </View>
+              <MonthReport v={view} />
+            </>
+          ) : months.length < 2 ? (
+            <EmptyState
+              icon="chart.bar"
+              title="Compare needs two months"
+              body={`Your records start in ${monthLabel(months[0].start)}. You can compare once next month begins, or import older months from a spreadsheet.`}
+              action={<Button title="Import older months" variant="secondary" onPress={() => router.push('/import')} />}
+            />
+          ) : (
+            <CompareView months={months} baseKey={baseKey} curKey={key} onBase={setBaseKey} onCur={setKey} today={today} />
+          )}
+        </Screen>
+      </TabPage>
       <AddButton onPress={() => router.push('/entry')} />
     </View>
   );
