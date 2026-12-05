@@ -22,12 +22,14 @@ import { emptySplit, planFor, type SplitState } from '../features/entry/splitFor
 import { Keypad } from '../features/entry/Keypad';
 import { applyKey, displayAmount, exprFromPaise, hasOperator, type KeypadKey } from '../features/entry/keypadLogic';
 import { askReopen } from '../features/close/reopen';
+import { saveWarningText } from '../features/lowBalance/format';
 import { alertText } from '../features/plan/format';
 import { listAccounts, type AccountRow } from '../services/accountService';
 import type { BudgetAlert } from '../services/budgetAlertService';
 import { categoryPath, frequentCategories, getCategory, type CategoryRow } from '../services/categoryService';
 import { PeriodClosedError, ValidationError } from '../services/context';
 import { clearDraft, defaultAccount, findSimilarRecent, loadDraft, rememberAccount, saveDraft, type DefaultReason } from '../services/entryService';
+import { saveWarning } from '../services/lowBalanceService';
 import { listPeople } from '../services/peopleService';
 import { payeeCompletions, suggestCategory } from '../services/suggestService';
 import { createTx, deleteTx, duplicateTx, txInputWithSplits, updateTx, type TxInput } from '../services/transactionService';
@@ -267,9 +269,28 @@ export default function Entry() {
       const mins = minutesSince(similar.created_at);
       Alert.alert('Similar entry already saved', `You saved the same amount, category and account ${mins} minute${mins === 1 ? '' : 's'} ago.`, [
         { text: 'Don’t save', style: 'cancel' },
-        { text: 'Save anyway', onPress: doSave },
+        { text: 'Save anyway', onPress: checkBalance },
       ]);
-    } else doSave();
+    } else checkBalance();
+  };
+
+  // Low-balance warning (§6.4d): prompts, never blocks, like the duplicate warning.
+  const checkBalance = () => {
+    if (!amount.ok) return;
+    const low = saveWarning(getCtx().db, {
+      id: form.id,
+      type: form.type,
+      date: form.date,
+      amount: amount.value,
+      accountId: someoneElsePaid ? null : form.accountId,
+      toAccountId: form.type === 'transfer' ? form.toAccountId : null,
+    });
+    if (!low) return doSave();
+    const { title, message } = saveWarningText(low);
+    Alert.alert(title, message, [
+      { text: 'Don’t save', style: 'cancel' },
+      { text: 'Save anyway', onPress: doSave },
+    ]);
   };
 
   const cancel = () => {

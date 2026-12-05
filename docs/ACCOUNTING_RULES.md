@@ -96,6 +96,17 @@ Checks an amount spent **today** against whichever safe to spend is in use (6.4a
 - The predicted later-day amount is exactly tomorrow's allowance once the purchase is recorded, unless something else changes (money coming in today, a bill, an edit). The service test records the purchase and checks this in both modes.
 - "Left" opens the safe-to-spend explainer, whose terms drill down to their rows.
 
+### 6.4d Low-balance warning (v1.1, added 2026-12-05)
+Warns before an account runs short, in two places. Nothing is saved and no figure changes. Code: `domain/lowBalance.ts`, `services/lowBalanceService.ts`, `recurringService.plannedMoves`; tests: `tests/domain/lowBalance.test.ts`, `tests/services/lowBalance.test.ts`. Items marked *(guess)* are design choices made without the user, to confirm.
+- **Watched accounts**: open (not archived), counted in the total, and not of type `credit` *(guess: a card's balance is normally below zero)*.
+- **Floor** = the account's minimum balance (6.4b), or ₹0 when none is set *(guess)*.
+- **Home (forecast)**: `Start` = the account's balance at the end of today (a `balance` figure with `accountId` and `asOf: today`, which drills down). Then, in date order, through **today + 30 days** *(guess: a fixed window rather than the end of the month, so a bill on the 1st is seen on the 30th)*: rows already recorded for later dates, and every recurring due date not yet recorded or skipped (as `billsDue` in 6.4a; one that was due before today counts as today). Income and incoming transfers from recurring rules count too. On one day, money out is applied before money in *(guess: the order within a day isn't known)*.
+  - The warning is the **first day** the balance ends under the floor: "⚠ HDFC could drop ₹3,000 below its ₹5,000 minimum on 28 Dec (Rent)", or "could be overdrawn by ₹X" with no minimum. The named cause is that day's largest payment out. `Start + Σ steps = Balance` on that day (tested).
+  - Already under today: an account with a minimum is covered by the 6.4b line, so it isn't repeated; one without a minimum shows "⚠ Cash is overdrawn by ₹300".
+  - With "Hide balances" on, the amounts are left out. Tapping the line opens the account.
+- **Saving a row (prompt)**: before saving a new row, or an edit, that takes money out of a watched account, the balance with every recorded row (future-dated ones too) is worked out with and without it. If it ends under the floor **and** lower than before, an alert asks "This leaves HDFC at ₹4,000 / That's ₹1,000 under its ₹5,000 minimum balance." with *Don't save* and *Save anyway*. It never blocks, like the duplicate warning (F4), which comes first when both apply.
+- Not included yet: a local notification for the forecast, and the forecast on the account's own page.
+
 ### 6.5 Projection (v1.0 simple, v1.1 range)
 - Shown only after **≥ 7 elapsed days and ≥ 5 expense rows** in the period. Otherwise: "Not enough data yet".
 - `Projected = Spent + Fixed_remaining + VariableRate × (D − 1) + (variable portion of today's remaining allowance)`. Simplified for v1.0: `Spent + Fixed_remaining + VariableRate × (D − 1)`.

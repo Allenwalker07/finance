@@ -211,3 +211,9 @@
   - Maestro `tests/e2e/quick.yaml`: a ₹40 expense in 2 taps after the amount, and an unsaved entry restored after the app is killed. Written without a Simulator: **not yet run**.
   - `docs/TRACEABILITY.md` now matches the repo: insights (§14) and templates (C2) are marked not built, so `e2e/template` wasn't written; wrong test names fixed (`services/dupe` → `services/entry`, `domain/fx` → `domain/money`, `db/schema` → `db/migrate`); afford, minimum balance and tab swipe added; the 25 edge cases listed.
   - Checked in the cloud: typecheck, lint, 396 Jest tests.
+- 2026-12-05: **v1.1: Low-balance warning** (`ACCOUNTING_RULES.md` §6.4d; no migration)
+  - Home's card warns when an account would end a day under its minimum balance, or below ₹0 when it has none, in the next 30 days: rows already recorded for later dates plus recurring payments still due, e.g. "⚠ HDFC could drop ₹3,000 below its ₹5,000 minimum on 28 Dec (Rent)". An overdrawn account without a minimum shows "⚠ Cash is overdrawn by ₹300". Tapping opens the account. Hidden amounts with "Hide balances".
+  - Saving a row that takes an account under its minimum (or below ₹0), and lower than before, asks first: "This leaves HDFC at ₹4,000 · That's ₹1,000 under its ₹5,000 minimum balance" with Don't save / Save anyway. Never blocks; edits are compared with the row they replace.
+  - Credit cards and archived accounts are left out. Design guesses (floor ₹0 without a minimum, the 30-day window, money out before money in on the same day, credit cards excluded) are marked in §6.4d.
+  - Tests: `tests/domain/lowBalance.test.ts` (incl. a 500-case brute-force property test), `tests/services/lowBalance.test.ts`, `tests/features/lowBalanceFormat.test.ts`. Maestro `tests/e2e/lowbalance.yaml` written, **not yet run**.
+  - Checked in the cloud: typecheck, lint, 414 Jest tests. **Not yet checked on the Simulator or the iPhone.**

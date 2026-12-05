@@ -8,6 +8,7 @@
 import { monthlyCost, nextOccurrence, occurrences, type Freq, type Recurrence } from '../domain/recurrence';
 import { addDays, type ISODate, type Period } from '../domain/period';
 import type { TxType } from '../domain/ledger';
+import type { PlannedMove } from '../domain/lowBalance';
 import type { Db } from '../db/types';
 import { audit, NotFoundError, PeriodClosedError, ValidationError, type Ctx } from './context';
 import { createTx } from './transactionService';
@@ -272,6 +273,25 @@ export function billsDue(db: Db, accountIds: readonly string[], period: Period):
     for (const due of occurrences(rule.recurrence, start, period.end)) if (!postedFor(db, rule.id, due)) out.push({ rule, due, amount });
   }
   return out.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+}
+
+/**
+ * Every recurring payment still to come through `until`, as the account moves it will make (the
+ * low-balance warning's input). Like `billsDue`, a due date before today that was never recorded or
+ * skipped still counts. Paused rules don't.
+ */
+export function plannedMoves(db: Db, until: ISODate): PlannedMove[] {
+  const out: PlannedMove[] = [];
+  for (const rule of listRules(db).filter((r) => !r.paused)) {
+    const t = rule.template;
+    const start = rule.lastHandled ? addDays(rule.lastHandled, 1) : rule.recurrence.startDate;
+    for (const date of occurrences(rule.recurrence, start, until)) {
+      if (postedFor(db, rule.id, date)) continue;
+      out.push({ date, accountId: t.accountId, delta: t.type === 'income' ? t.amount : -t.amount, ruleId: rule.id });
+      if (t.type === 'transfer' && t.toAccountId) out.push({ date, accountId: t.toAccountId, delta: t.amount, ruleId: rule.id });
+    }
+  }
+  return out;
 }
 
 export interface Subscription {
