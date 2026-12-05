@@ -217,3 +217,8 @@
   - Credit cards and archived accounts are left out. Design guesses (floor ₹0 without a minimum, the 30-day window, money out before money in on the same day, credit cards excluded) are marked in §6.4d.
   - Tests: `tests/domain/lowBalance.test.ts` (incl. a 500-case brute-force property test), `tests/services/lowBalance.test.ts`, `tests/features/lowBalanceFormat.test.ts`. Maestro `tests/e2e/lowbalance.yaml` written, **not yet run**.
   - Checked in the cloud: typecheck, lint, 414 Jest tests. **Not yet checked on the Simulator or the iPhone.**
+- 2026-12-05: **Tab swipes slide like a pager**
+  - The page now follows the finger and the neighbouring tab comes in beside it; on release it slides the rest of the way (120–260 ms, quicker for a fast flick) or springs back. Past Home and Plan it moves only a quarter of the finger. The haptic, the vertical-scroll rule and `keepsOwnSwipe` rows are unchanged.
+  - How: the tab bar stays native, and iOS shows only the selected tab, so each tab page (`features/nav/TabPage.tsx`) keeps a picture of itself (react-native-view-shot, already installed; taken 0.7 s after the tab comes into view and again when it is swiped away) and shows its neighbours' pictures either side. When the neighbour has slid fully in, the real tab is selected in the same place. A tab not yet visited shows a plain page until then. The floating ＋ stays still. No new native dependency.
+  - Pure rules moved to `features/nav/tabPager.ts`; `tests/features/tabSwipe.test.ts` covers following, edge resistance and timing.
+  - Checked in the cloud: typecheck, lint, 420 Jest tests. **Not yet checked on the Simulator or the iPhone** (feel, picture timing, `e2e/swipe.yaml`).

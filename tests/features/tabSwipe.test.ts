@@ -1,10 +1,6 @@
-import { swipeTarget } from '../../src/features/nav/useTabSwipe';
+import { dragOffset, neighbours, settleDuration, swipeTarget } from '../../src/features/nav/tabPager';
 
-jest.mock('expo-haptics', () => ({}));
-jest.mock('expo-router', () => ({}));
-// react-native is not mocked: jest-expo's preset already stubs its native parts and its
-// setup needs the real Platform. A partial mock that spreads jest.requireActual doesn't
-// work either: the spread reads every lazy export and DevMenu throws in Node.
+// The paging rules are pure (src/features/nav/tabPager.ts), so nothing native is needed here.
 
 describe('swipeTarget', () => {
   it('moves to the neighbouring tab in the direction of the swipe', () => {
@@ -20,5 +16,42 @@ describe('swipeTarget', () => {
   });
   it('accepts a short, fast flick', () => {
     expect(swipeTarget('/activity', -30, -0.6)).toBe('/reports');
+  });
+  it('ignores a drag whose finger flicked back the other way at the end', () => {
+    expect(swipeTarget('/activity', -80, 0.6)).toBeNull();
+    expect(swipeTarget('/activity', -80, 0.2)).toBe('/reports');
+  });
+});
+
+describe('neighbours', () => {
+  it('names the tabs either side, with none past the ends', () => {
+    expect(neighbours('/')).toEqual({ left: null, right: '/activity' });
+    expect(neighbours('/reports')).toEqual({ left: '/activity', right: '/plan' });
+    expect(neighbours('/plan')).toEqual({ left: '/reports', right: null });
+  });
+});
+
+describe('dragOffset', () => {
+  it('follows the finger towards a neighbouring tab', () => {
+    expect(dragOffset('/activity', -120, 400)).toBe(-120);
+    expect(dragOffset('/activity', 90, 400)).toBe(90);
+  });
+  it('resists past the first and last tab', () => {
+    expect(dragOffset('/', 100, 400)).toBe(25);
+    expect(dragOffset('/plan', -100, 400)).toBe(-25);
+    expect(dragOffset('/', -100, 400)).toBe(-100);
+  });
+  it('never moves further than one page, and not at all off the tabs', () => {
+    expect(dragOffset('/activity', -900, 400)).toBe(-400);
+    expect(dragOffset('/settings', -100, 400)).toBe(0);
+  });
+});
+
+describe('settleDuration', () => {
+  it('slides the rest of the way in 120 to 260 ms, faster for a fast flick', () => {
+    expect(settleDuration(400, 0)).toBe(260);
+    expect(settleDuration(-300, -0.1)).toBe(250);
+    expect(settleDuration(300, 3)).toBe(120);
+    expect(settleDuration(10, 0)).toBe(120);
   });
 });

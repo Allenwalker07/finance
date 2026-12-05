@@ -15,6 +15,7 @@ import { copyBudgetsFromPrevious } from '../../services/budgetService';
 import { getPlan, type PlanLine, type PlanView } from '../../services/planQueries';
 import { getCtx, useLiveQuery } from '../../state/appDb';
 import { showToast } from '../../state/toast';
+import { TabPage } from '../../features/nav/TabPage';
 
 const monthName = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { month: 'long' });
 const shortDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
@@ -27,60 +28,62 @@ export default function Plan() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen
-        title="Plan"
-        subtitle={`${monthName(p.period.start)} · ${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}
-        headerRight={hasBudgets ? <EditLink /> : undefined}
-      >
-        {p.alerts.length > 0 && <AlertsCard p={p} />}
+      <TabPage route="/plan">
+        <Screen
+          title="Plan"
+          subtitle={`${monthName(p.period.start)} · ${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}
+          headerRight={hasBudgets ? <EditLink /> : undefined}
+        >
+          {p.alerts.length > 0 && <AlertsCard p={p} />}
 
-        {(p.spending || p.total?.allowance) && <SafeToSpend p={p} />}
-        {!p.total && p.spending && !hasBudgets && (
-          <Card onPress={() => router.push('/budget-edit')} accessibilityLabel="Add budgets, optional" style={{ marginTop: SPACE.md }}>
-            <AppText variant="callout" tone="accent">Add budgets to track spending by category (optional) →</AppText>
-          </Card>
-        )}
-        {!p.total && !p.spending && (
-          <Card>
-            <EmptyState
-              icon="target"
-              title="Set a monthly budget"
-              body="Plan then shows what’s safe to spend each day."
-              action={<Button title="Set a budget" onPress={() => router.push('/budget-edit')} />}
-            />
-          </Card>
-        )}
-
-        <ProjectionCard p={p} />
-        <ComingUp p={p} />
-
-        {hasBudgets && (
-          <>
-            <SectionHeader title="Budgets" action={<EditLink />} />
-            <View style={{ gap: SPACE.sm }}>
-              {[p.total, ...p.byType, ...p.categories].map((l) => (l ? <BudgetCard key={l.key} line={l} p={p} today={today} /> : null))}
-            </View>
-            {p.total && p.categories.length > 0 && p.categoryBudgetSum > p.total.amount && (
-              <AppText variant="caption" tone="warning" style={{ marginTop: SPACE.sm }}>
-                {`⚠ Category budgets add up to ${formatINR(p.categoryBudgetSum)}, more than your ${formatINR(p.total.amount)} total.`}
-              </AppText>
-            )}
-            {p.copyChanges > 0 && (
-              <Button
-                title="Use last month’s budgets"
-                variant="ghost"
-                icon="arrow.uturn.backward"
-                onPress={() => {
-                  copyBudgetsFromPrevious(getCtx(), p.period.key);
-                  showToast(`Copied last month’s budgets to ${monthName(p.period.start)}`);
-                }}
-                style={{ marginTop: SPACE.sm }}
+          {(p.spending || p.total?.allowance) && <SafeToSpend p={p} />}
+          {!p.total && p.spending && !hasBudgets && (
+            <Card onPress={() => router.push('/budget-edit')} accessibilityLabel="Add budgets, optional" style={{ marginTop: SPACE.md }}>
+              <AppText variant="callout" tone="accent">Add budgets to track spending by category (optional) →</AppText>
+            </Card>
+          )}
+          {!p.total && !p.spending && (
+            <Card>
+              <EmptyState
+                icon="target"
+                title="Set a monthly budget"
+                body="Plan then shows what’s safe to spend each day."
+                action={<Button title="Set a budget" onPress={() => router.push('/budget-edit')} />}
               />
-            )}
-            <AlertLevels thresholds={p.thresholds} />
-          </>
-        )}
-      </Screen>
+            </Card>
+          )}
+
+          <ProjectionCard p={p} />
+          <ComingUp p={p} />
+
+          {hasBudgets && (
+            <>
+              <SectionHeader title="Budgets" action={<EditLink />} />
+              <View style={{ gap: SPACE.sm }}>
+                {[p.total, ...p.byType, ...p.categories].map((l) => (l ? <BudgetCard key={l.key} line={l} p={p} today={today} /> : null))}
+              </View>
+              {p.total && p.categories.length > 0 && p.categoryBudgetSum > p.total.amount && (
+                <AppText variant="caption" tone="warning" style={{ marginTop: SPACE.sm }}>
+                  {`⚠ Category budgets add up to ${formatINR(p.categoryBudgetSum)}, more than your ${formatINR(p.total.amount)} total.`}
+                </AppText>
+              )}
+              {p.copyChanges > 0 && (
+                <Button
+                  title="Use last month’s budgets"
+                  variant="ghost"
+                  icon="arrow.uturn.backward"
+                  onPress={() => {
+                    copyBudgetsFromPrevious(getCtx(), p.period.key);
+                    showToast(`Copied last month’s budgets to ${monthName(p.period.start)}`);
+                  }}
+                  style={{ marginTop: SPACE.sm }}
+                />
+              )}
+              <AlertLevels thresholds={p.thresholds} />
+            </>
+          )}
+        </Screen>
+      </TabPage>
       <AddButton onPress={() => router.push('/entry')} />
     </View>
   );
