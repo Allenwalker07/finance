@@ -2,7 +2,9 @@ import { swipeTarget } from '../../src/features/nav/useTabSwipe';
 
 jest.mock('expo-haptics', () => ({}));
 jest.mock('expo-router', () => ({}));
-jest.mock('react-native', () => ({ PanResponder: {} }));
+// react-native is not mocked: jest-expo's preset already stubs its native parts and its
+// setup needs the real Platform. A partial mock that spreads jest.requireActual doesn't
+// work either: the spread reads every lazy export and DevMenu throws in Node.
 
 describe('swipeTarget', () => {
   it('moves to the neighbouring tab in the direction of the swipe', () => {
