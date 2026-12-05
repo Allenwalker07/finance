@@ -5,6 +5,7 @@ import { categoryBreakdown, dailyExpenses, type DayTotal } from '../domain/summa
 import type { Db } from '../db/types';
 import { listAccounts, type AccountRow } from './accountService';
 import { listActivity, type ActivityRow } from './activityQueries';
+import { lowBalanceWarnings, type LowBalanceItem } from './lowBalanceService';
 import { activeAlerts, type BudgetAlert } from './budgetAlertService';
 import { owedTotals, type OwedTotals } from './peopleService';
 import { closeCandidate } from './periodService';
@@ -63,6 +64,11 @@ export interface HomeSummary {
   minimums: number;
   /** Accounts under their minimum balance, with how far under. */
   belowMinimum: { name: string; minBalance: number; short: number }[];
+  /**
+   * Accounts that will drop under their minimum, or below ₹0, in the next 30 days (§6.4d), soonest
+   * first. Accounts already under a minimum are left out: `belowMinimum` covers them.
+   */
+  lowBalance: LowBalanceItem[];
   accounts: (AccountRow & { balance: number })[];
   income: number;
   expenses: number;
@@ -114,6 +120,7 @@ export function getHomeSummary(db: Db, today: ISODate): HomeSummary {
     combined: bal.available,
     minimums: bal.minimums,
     belowMinimum: belowMinimum(accounts, bal.byAccount).map((b) => ({ name: names.get(b.accountId) ?? 'Account', minBalance: b.minBalance, short: b.short })),
+    lowBalance: lowBalanceWarnings(db, today).filter((w) => !(w.already && w.floor > 0)),
     accounts: listAccounts(db).map((a) => ({ ...a, balance: bal.byAccount.get(a.id) ?? 0 })),
     income: s.income,
     expenses: s.expenses,

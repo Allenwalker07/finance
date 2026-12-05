@@ -1,0 +1,37 @@
+# Low-balance warning (ACCOUNTING_RULES §6.4d): the save prompt, then Home's line for an overdrawn wallet.
+# Starts from a fresh install via the onboarding flow (HDFC ₹18,400 · SBI ₹6,500.50 · Cash ₹800).
+# Written 2026-12-05 without a Simulator run: run it on the Mac (npm run test:e2e) before relying on it.
+appId: com.allenc.finance
+---
+- runFlow: onboarding.yaml
+
+# ₹900 from Cash (₹800) asks first; "Don't save" keeps the form open.
+- tapOn: "Add transaction"
+- tapOn: { id: "key-9" }
+- tapOn: { id: "key-0" }
+- tapOn: { id: "key-0" }
+- tapOn: "Food & Dining"
+- tapOn: "Cash"
+- tapOn: "Save expense ₹900"
+- assertVisible: "This leaves Cash at −₹100"
+- assertVisible: "That’s ₹100 overdrawn."
+- takeScreenshot: lowbalance-01-prompt
+- tapOn: "Don.t save"
+- assertVisible: "Save expense ₹900"
+
+# "Save anyway" saves it, and Home says the wallet is overdrawn.
+- tapOn: "Save expense ₹900"
+- tapOn: "Save anyway"
+- assertVisible: "Saved ₹900 · Food & Dining"
+- assertVisible: "⚠ Cash is overdrawn by ₹100"
+- takeScreenshot: lowbalance-02-home
+
+# Money in never asks: ₹50 income into Cash saves straight away.
+- tapOn: "Add transaction"
+- tapOn: { id: "type-income" }
+- tapOn: { id: "key-5" }
+- tapOn: { id: "key-0" }
+- tapOn: "Allowance"
+- tapOn: "Cash"
+- tapOn: "Save income ₹50"
+- assertVisible: "⚠ Cash is overdrawn by ₹50"

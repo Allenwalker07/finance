@@ -11,12 +11,13 @@ import { HERO_PANEL, HERO_TRACK, ON_HERO, ON_HERO_MUTED, RADIUS, SPACE, TOUCH, t
 import { percentText, pieSlices } from '../../domain/chart';
 import { formatINR } from '../../domain/money';
 import { signingStatus, whenText } from '../../domain/signing';
-import { daysElapsedInclusive, localToday, periodLength, type Period } from '../../domain/period';
+import { addDays, daysElapsedInclusive, localToday, periodLength, type Period } from '../../domain/period';
 import { aheadOfPace, alertText, percent, safeToSpendView } from '../../features/plan/format';
 import { ruleName } from '../../features/recurring/format';
 import { installedProfileExpiry } from '../../features/signing/profile';
 import { handlePendingHomeAction } from '../../features/homeActions/handle';
 import { autoPerfRequested, markHomeReady } from '../../features/perf/startup';
+import { lowBalanceText } from '../../features/lowBalance/format';
 import { homeFigures } from '../../features/reports/figureMap';
 import { openDrill } from '../../features/reports/openDrill';
 import { TxListRow } from '../../features/transactions/TxListRow';
@@ -300,6 +301,17 @@ export default function Home() {
             ) : h.minimums > 0 && !h.privacy ? (
               <AppText variant="caption" tone="onHeroMuted" testID="home-minimums">{`After ${formatINR(h.minimums)} minimum balance`}</AppText>
             ) : null}
+            {h.lowBalance.map((w) => (
+              <Pressable
+                key={w.accountId}
+                onPress={() => router.push({ pathname: '/account/[id]', params: { id: w.accountId } })}
+                accessibilityRole="button"
+                accessibilityHint="Opens the account"
+                testID="home-low-balance"
+              >
+                <AppText variant="caption" tone="onHero">{lowBalanceText(w, today, addDays(today, 1), h.privacy)}</AppText>
+              </Pressable>
+            ))}
           </View>
 
           {/* The month at a glance: rings instead of bars. Outer = budget used, inner = month gone. */}
