@@ -205,3 +205,9 @@
   - Tests: `tests/domain/afford.test.ts` (verdicts, last day, over budget, flooring, wording, a 2,000-case property test) and `tests/services/afford.test.ts` (in both modes, the predicted daily amount equals tomorrow's after recording the purchase). Maestro: `tests/e2e/afford.yaml`.
   - Fixed during the Simulator run: the result card ran under the keypad and the Clear button was off-screen. The repeated "÷ N days" line and the row caption are gone, and long-press ⌫ clears, as in the entry screen.
   - Checked: typecheck, lint, 360 Jest tests, Release build on the iPhone 17 Simulator, `afford.yaml` passes. Installed on the iPhone 2026-12-05.
+- 2026-12-05: **Tests the traceability matrix promised** (no app code changed)
+  - `tests/features/tabSwipe.test.ts` no longer mocks react-native, so it loads in a clean install (it failed on a fresh `npm ci`).
+  - Scenario suite `tests/scenarios/`: the mandatory scenario at every layer (domain, SQLite services, Home, Monthly Report read-back), integrity (§3B), archiving (§5), cash wallet (C5), and the 25 §16B edge cases as numbered tests (`edgeCases.test.ts`, numbered in PLAN.md's order since the spec's §16B isn't in the repo). Mutation checks: counting a split's full amount as my expense failed 1 test; counting transfers as expenses failed 6.
+  - Maestro `tests/e2e/quick.yaml`: a ₹40 expense in 2 taps after the amount, and an unsaved entry restored after the app is killed. Written without a Simulator: **not yet run**.
+  - `docs/TRACEABILITY.md` now matches the repo: insights (§14) and templates (C2) are marked not built, so `e2e/template` wasn't written; wrong test names fixed (`services/dupe` → `services/entry`, `domain/fx` → `domain/money`, `db/schema` → `db/migrate`); afford, minimum balance and tab swipe added; the 25 edge cases listed.
+  - Checked in the cloud: typecheck, lint, 396 Jest tests.
