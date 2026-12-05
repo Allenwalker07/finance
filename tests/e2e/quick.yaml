@@ -23,6 +23,9 @@ appId: com.allenc.finance
 - tapOn: { id: "key-0" }
 - tapOn: "Food & Dining"
 - tapOn: "Save expense ₹40"
+# Same amount, category and account a minute apart: the app asks before saving a likely duplicate.
+- assertVisible: "Similar entry already saved"
+- tapOn: "Save anyway"
 - assertVisible: "Expenses, 80 rupees"
 
 # 3) An unsaved amount survives the app being killed, and Restore brings it back.
