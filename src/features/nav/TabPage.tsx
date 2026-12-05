@@ -7,6 +7,7 @@ import { captureRef } from 'react-native-view-shot';
 import { useTheme } from '../../design/ThemeProvider';
 import { getSetting } from '../../services/setupService';
 import { useLiveQuery } from '../../state/appDb';
+import { useDataSet } from '../../state/dataSet';
 import { neighbours, pictureFor, pictureLook, type TabRoute } from './tabPager';
 
 /**
@@ -53,11 +54,12 @@ function usePicture(route: TabRoute | null, look: string): string | undefined {
   return useSyncExternalStore(subscribe, () => (route ? pictureFor(pictures.get(route), look) : undefined));
 }
 
-/** The current look: "Hide balances" and the theme colours. */
+/** The current look: the data set, "Hide balances" and the theme colours. */
 function useLook(): string {
   const { colors } = useTheme();
-  const privacy = useLiveQuery((db) => getSetting<boolean>(db, 'privacy_mode', false));
-  return pictureLook(privacy, colors.bg, colors.accent);
+  const set = useDataSet();
+  const privacy = useLiveQuery((db) => getSetting<boolean>(db, 'privacy_mode', false), [set]);
+  return pictureLook(set, privacy, colors.bg, colors.accent);
 }
 
 /** How long after a tab comes into view its picture is taken, so data and layout have settled. */

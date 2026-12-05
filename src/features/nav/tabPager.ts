@@ -46,12 +46,13 @@ export function settleDuration(remaining: number, vx: number): number {
 }
 
 /**
- * What a tab's picture looks like besides its data: "Hide balances" and the theme colours. A picture
- * taken under a different look is never shown, so turning on "Hide balances" can't leave an old
- * picture with balances to slide in beside another tab.
+ * What a tab's picture was taken under: which data set is open (real, demo, perf), "Hide balances",
+ * and the theme colours. A picture taken under a different look is never shown, so turning on "Hide
+ * balances" can't leave an old picture with balances to slide in beside another tab, and the demo
+ * never shows a picture of real data (or the other way round).
  */
-export function pictureLook(privacy: boolean, bg: string, accent: string): string {
-  return `${privacy ? 'hidden' : 'shown'}|${bg}|${accent}`;
+export function pictureLook(dataSet: string, privacy: boolean, bg: string, accent: string): string {
+  return `${dataSet}|${privacy ? 'hidden' : 'shown'}|${bg}|${accent}`;
 }
 
 /** The picture to show for a neighbour: only one taken under the current look. */
