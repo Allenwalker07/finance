@@ -44,3 +44,17 @@ export function settleDuration(remaining: number, vx: number): number {
   const speed = Math.max(Math.abs(vx), 1.2); // pt/ms
   return Math.round(Math.min(260, Math.max(120, Math.abs(remaining) / speed)));
 }
+
+/**
+ * What a tab's picture looks like besides its data: "Hide balances" and the theme colours. A picture
+ * taken under a different look is never shown, so turning on "Hide balances" can't leave an old
+ * picture with balances to slide in beside another tab.
+ */
+export function pictureLook(privacy: boolean, bg: string, accent: string): string {
+  return `${privacy ? 'hidden' : 'shown'}|${bg}|${accent}`;
+}
+
+/** The picture to show for a neighbour: only one taken under the current look. */
+export function pictureFor(p: { uri: string; look: string } | undefined, look: string): string | undefined {
+  return p && p.look === look ? p.uri : undefined;
+}

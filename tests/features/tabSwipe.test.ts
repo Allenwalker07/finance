@@ -1,4 +1,4 @@
-import { dragOffset, neighbours, settleDuration, swipeTarget } from '../../src/features/nav/tabPager';
+import { dragOffset, neighbours, pictureFor, pictureLook, settleDuration, swipeTarget } from '../../src/features/nav/tabPager';
 
 // The paging rules are pure (src/features/nav/tabPager.ts), so nothing native is needed here.
 
@@ -53,5 +53,21 @@ describe('settleDuration', () => {
     expect(settleDuration(-300, -0.1)).toBe(250);
     expect(settleDuration(300, 3)).toBe(120);
     expect(settleDuration(10, 0)).toBe(120);
+  });
+});
+
+describe('tab pictures and the look they were taken under', () => {
+  const shown = pictureLook(false, '#F2F2F7', '#2B7671');
+  const hidden = pictureLook(true, '#F2F2F7', '#2B7671');
+
+  it('a picture taken with balances showing is never shown once "Hide balances" is on', () => {
+    expect(pictureFor({ uri: 'home.jpg', look: shown }, hidden)).toBeUndefined();
+    expect(pictureFor({ uri: 'home.jpg', look: hidden }, hidden)).toBe('home.jpg');
+  });
+
+  it('a theme or accent change retires old pictures too', () => {
+    expect(pictureFor({ uri: 'home.jpg', look: shown }, pictureLook(false, '#000000', '#2B7671'))).toBeUndefined();
+    expect(pictureFor({ uri: 'home.jpg', look: shown }, pictureLook(false, '#F2F2F7', '#0A64C8'))).toBeUndefined();
+    expect(pictureFor(undefined, shown)).toBeUndefined();
   });
 });

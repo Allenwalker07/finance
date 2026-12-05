@@ -25,8 +25,15 @@ export function lowBalanceText(w: LowBalanceItem, today: ISODate, tomorrow: ISOD
   return privacy ? `⚠ ${w.name} could be overdrawn ${when}${why}` : `⚠ ${w.name} could be overdrawn by ${formatINR(w.short)} ${when}${why}`;
 }
 
-/** The prompt before saving a row that takes an account under its minimum or below ₹0. */
-export function saveWarningText(w: SaveWarning): { title: string; message: string } {
+/**
+ * The prompt before saving a row that takes an account under its minimum or below ₹0. With "Hide
+ * balances" on, the balance it leaves isn't shown, as everywhere else.
+ */
+export function saveWarningText(w: SaveWarning, privacy = false): { title: string; message: string } {
+  if (privacy)
+    return w.floor > 0
+      ? { title: `This takes ${w.name} below its minimum balance`, message: 'Balances are hidden. Save it anyway?' }
+      : { title: `This leaves ${w.name} overdrawn`, message: 'Balances are hidden. Save it anyway?' };
   const title = `This leaves ${w.name} at ${formatINR(w.after)}`;
   const message =
     w.floor > 0

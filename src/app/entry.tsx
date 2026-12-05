@@ -30,6 +30,7 @@ import { categoryPath, frequentCategories, getCategory, type CategoryRow } from 
 import { PeriodClosedError, ValidationError } from '../services/context';
 import { clearDraft, defaultAccount, findSimilarRecent, loadDraft, rememberAccount, saveDraft, type DefaultReason } from '../services/entryService';
 import { saveWarning } from '../services/lowBalanceService';
+import { getSetting } from '../services/setupService';
 import { listPeople } from '../services/peopleService';
 import { payeeCompletions, suggestCategory } from '../services/suggestService';
 import { createTx, deleteTx, duplicateTx, txInputWithSplits, updateTx, type TxInput } from '../services/transactionService';
@@ -286,7 +287,7 @@ export default function Entry() {
       toAccountId: form.type === 'transfer' ? form.toAccountId : null,
     });
     if (!low) return doSave();
-    const { title, message } = saveWarningText(low);
+    const { title, message } = saveWarningText(low, getSetting<boolean>(getCtx().db, 'privacy_mode', false));
     Alert.alert(title, message, [
       { text: 'Don’t save', style: 'cancel' },
       { text: 'Save anyway', onPress: doSave },

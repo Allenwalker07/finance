@@ -54,7 +54,13 @@ appId: com.allenc.finance
 - tapOn: "Recurring payments & subscriptions.*"
 # Jio is due on the 5th: "Waiting for you" only from then until it's recorded, so don't depend on the date
 - assertVisible: "Jio"
-- assertVisible: ".*Every month on the 5th · reminds you.*"
+# From the 5th until it's recorded, the "Waiting for you" card pushes the full list below the fold
+- scrollUntilVisible:
+    element: ".*Every month on the 5th · reminds you.*"
+    centerElement: true
+- scrollUntilVisible:
+    element: "Done"
+    direction: UP
 - tapOn: "Done"
 - waitForAnimationToEnd
 - tapOn: "People & money owed"

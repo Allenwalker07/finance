@@ -5,7 +5,9 @@ import { Animated, Image, StyleSheet, useWindowDimensions, View } from 'react-na
 import { captureRef } from 'react-native-view-shot';
 
 import { useTheme } from '../../design/ThemeProvider';
-import { neighbours, type TabRoute } from './tabPager';
+import { getSetting } from '../../services/setupService';
+import { useLiveQuery } from '../../state/appDb';
+import { neighbours, pictureFor, pictureLook, type TabRoute } from './tabPager';
 
 /**
  * Paging between tabs. The tab bar is the native one, so iOS shows only the selected tab's view: the
@@ -23,12 +25,13 @@ export function tabPage(route: TabRoute): Page | undefined {
   return pages.get(route);
 }
 
-// Pictures of each tab, as temporary files. A small store so the pages beside a tab re-render when one changes.
-const pictures = new Map<TabRoute, string>();
+// Pictures of each tab, as temporary files, with the look they were taken under (see `pictureLook`).
+// A small store so the pages beside a tab re-render when one changes.
+const pictures = new Map<TabRoute, { uri: string; look: string }>();
 const listeners = new Set<() => void>();
-function setPicture(route: TabRoute, uri: string) {
-  const old = pictures.get(route);
-  pictures.set(route, uri);
+function setPicture(route: TabRoute, uri: string, look: string) {
+  const old = pictures.get(route)?.uri;
+  pictures.set(route, { uri, look });
   listeners.forEach((l) => l());
   if (old && old !== uri) {
     // Give the Image a moment to switch before its old file goes.
@@ -46,8 +49,15 @@ function subscribe(l: () => void) {
   listeners.add(l);
   return () => listeners.delete(l);
 }
-function usePicture(route: TabRoute | null): string | undefined {
-  return useSyncExternalStore(subscribe, () => (route ? pictures.get(route) : undefined));
+function usePicture(route: TabRoute | null, look: string): string | undefined {
+  return useSyncExternalStore(subscribe, () => (route ? pictureFor(pictures.get(route), look) : undefined));
+}
+
+/** The current look: "Hide balances" and the theme colours. */
+function useLook(): string {
+  const { colors } = useTheme();
+  const privacy = useLiveQuery((db) => getSetting<boolean>(db, 'privacy_mode', false));
+  return pictureLook(privacy, colors.bg, colors.accent);
 }
 
 /** How long after a tab comes into view its picture is taken, so data and layout have settled. */
@@ -60,12 +70,19 @@ export function TabPage({ route, children }: { route: TabRoute; children: ReactN
   const [x] = useState(() => new Animated.Value(0));
   const content = useRef<View>(null);
   const capturing = useRef(false);
+  const look = useLook();
+  // The look on screen when a picture is taken; updated once it has rendered, so the tag matches the pixels.
+  const lookNow = useRef(look);
+  useEffect(() => {
+    lookNow.current = look;
+  }, [look]);
 
   const capture = useCallback(() => {
     if (capturing.current || !content.current) return;
     capturing.current = true;
+    const tag = lookNow.current;
     captureRef(content, { format: 'jpg', quality: 0.9, result: 'tmpfile' })
-      .then((uri) => setPicture(route, uri))
+      .then((uri) => setPicture(route, uri, tag))
       .catch(() => {
         // No picture: the neighbour shows a plain page instead.
       })
@@ -89,7 +106,9 @@ export function TabPage({ route, children }: { route: TabRoute; children: ReactN
       x.setValue(0);
       const t = setTimeout(capture, SETTLE_MS);
       return () => clearTimeout(t);
-    }, [x, capture]),
+      // `look` too: after "Hide balances" or the theme changes, the page on view takes a new picture.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [x, capture, look]),
   );
 
   const { left, right } = neighbours(route);
@@ -98,15 +117,15 @@ export function TabPage({ route, children }: { route: TabRoute; children: ReactN
       <View ref={content} collapsable={false} style={{ flex: 1, backgroundColor: colors.bg }}>
         {children}
       </View>
-      {left && <Neighbour route={left} offset={-width} />}
-      {right && <Neighbour route={right} offset={width} />}
+      {left && <Neighbour route={left} offset={-width} look={look} />}
+      {right && <Neighbour route={right} offset={width} look={look} />}
     </Animated.View>
   );
 }
 
-function Neighbour({ route, offset }: { route: TabRoute; offset: number }) {
+function Neighbour({ route, offset, look }: { route: TabRoute; offset: number; look: string }) {
   const { colors } = useTheme();
-  const uri = usePicture(route);
+  const uri = usePicture(route, look);
   return (
     <View
       pointerEvents="none"
