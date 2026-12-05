@@ -1,0 +1,52 @@
+# v1.1: "Can I afford this?" from Plan. Starts from a fresh install via the onboarding flow (budget
+# ₹12,000 every month, nothing spent), so today's safe to spend is at least ₹387 (₹12,000 ÷ 31 days).
+# The maths has unit tests; here each verdict, the drill to the explainer and "Record it" are checked.
+appId: com.allenc.finance
+---
+- runFlow: onboarding.yaml
+
+- tapOn: "Plan"
+- tapOn: "Can I afford this?"
+- assertVisible: "Can I afford this?"
+- assertVisible: "Type an amount to check it.*"
+- takeScreenshot: v11-01-afford-empty
+
+# 1) ₹300 fits today
+- tapOn: { id: "key-3" }
+- tapOn: { id: "key-0" }
+- tapOn: { id: "key-0" }
+- assertVisible: { id: "afford-verdict-today" }
+- assertVisible: "Yes, it fits today.*"
+- takeScreenshot: v11-02-afford-today
+
+# 2) ₹3,000 fits the month, but later days get less
+- tapOn: { id: "key-0" }
+- assertVisible: { id: "afford-verdict-month" }
+- assertVisible: "Yes, but later days get less.*"
+- takeScreenshot: v11-03-afford-month
+
+# 3) ₹30,000 is more than the month's budget
+- tapOn: { id: "key-0" }
+- assertVisible: { id: "afford-verdict-no" }
+- assertVisible: "Not this month. It’s ₹18,000 more than the ₹12,000 left in your budget this month."
+- takeScreenshot: v11-04-afford-no
+
+# 4) "Left in this month’s budget" opens the maths
+- tapOn: { id: "afford-left" }
+- assertVisible: "How it’s worked out"
+- tapOn: "Done"
+
+# 5) Long-press delete clears; then record ₹300: the entry opens with the amount filled in
+- longPressOn: { id: "key-back" }
+- assertVisible: "Type an amount to check it.*"
+- tapOn: { id: "key-3" }
+- tapOn: { id: "key-0" }
+- tapOn: { id: "key-0" }
+- tapOn: "Record ₹300 as an expense"
+- assertVisible: { id: "amount-display", text: "₹300" }
+- tapOn: "Food & Dining"
+- tapOn: "Save expense ₹300"
+- assertVisible: "Saved ₹300.*"
+- assertVisible: "Plan"
+- assertVisible: "Spent today, .*"
+- takeScreenshot: v11-05-after-record

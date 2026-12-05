@@ -56,6 +56,7 @@ function AppStack() {
           <Stack.Screen name="(tabs)" />
           {/* Card modal, not formSheet: formSheet hijacks the first ScrollView (the chip rows) and mis-positions it. */}
           <Stack.Screen name="entry" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="afford" options={{ presentation: 'modal' }} />
           <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
           <Stack.Screen name="tx/[id]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="account/[id]" options={{ presentation: 'modal' }} />

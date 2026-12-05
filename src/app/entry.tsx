@@ -20,7 +20,7 @@ import { CategoryPicker } from '../features/entry/CategoryPicker';
 import { SplitSheet } from '../features/entry/SplitSheet';
 import { emptySplit, planFor, type SplitState } from '../features/entry/splitForm';
 import { Keypad } from '../features/entry/Keypad';
-import { applyKey, exprFromPaise, hasOperator, type KeypadKey } from '../features/entry/keypadLogic';
+import { applyKey, displayAmount, exprFromPaise, hasOperator, type KeypadKey } from '../features/entry/keypadLogic';
 import { askReopen } from '../features/close/reopen';
 import { alertText } from '../features/plan/format';
 import { listAccounts, type AccountRow } from '../services/accountService';
@@ -89,14 +89,6 @@ function splitFromInput(input: TxInput): SplitState | null {
   return { people: lines.map((l) => l.personId), payer: 'me', mode: 'custom', myShare, parts: Object.fromEntries(lines.map((l) => [l.personId, exprFromPaise(l.amount)])) };
 }
 
-function displayAmount(expr: string): string {
-  if (!expr) return '₹0';
-  if (hasOperator(expr)) return expr;
-  const [int, dec] = expr.split('.');
-  const grouped = formatINR(Number(int || '0') * 100);
-  return expr.includes('.') ? `${grouped}.${dec}` : grouped;
-}
-
 function dateLabel(date: string, today: string) {
   if (date === today) return 'Today';
   if (date === addDays(today, -1)) return 'Yesterday';
@@ -104,7 +96,7 @@ function dateLabel(date: string, today: string) {
 }
 
 export default function Entry() {
-  const params = useLocalSearchParams<{ id?: string; duplicateOf?: string; type?: EntryType }>();
+  const params = useLocalSearchParams<{ id?: string; duplicateOf?: string; type?: EntryType; /** Paise, from "Can I afford this?". */ amount?: string }>();
   const editing = !!params.id;
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -114,7 +106,9 @@ export default function Entry() {
     const ctx = getCtx();
     if (params.id) return formFromTx(txInputWithSplits(ctx.db, params.id), true);
     if (params.duplicateOf) return { ...formFromTx(duplicateTx(ctx, params.duplicateOf, today), false), accountReason: 'original' };
-    return freshForm(params.type ?? 'expense');
+    const fresh = freshForm(params.type ?? 'expense');
+    const preset = Number(params.amount);
+    return Number.isSafeInteger(preset) && preset > 0 ? { ...fresh, expr: exprFromPaise(preset) } : fresh;
   });
   const [original] = useState(() => (editing ? txInputWithSplits(getCtx().db, params.id!) : null));
   const [accountTouched, setAccountTouched] = useState(editing || !!params.duplicateOf);
@@ -122,7 +116,7 @@ export default function Entry() {
   const [categoryTouched, setCategoryTouched] = useState(editing || !!params.duplicateOf);
   const [suggested, setSuggested] = useState<string | null>(null);
   const [noteFocused, setNoteFocused] = useState(false);
-  const [draft, setDraft] = useState(() => (editing || params.duplicateOf ? null : loadDraft<Form>(getCtx().db, DRAFT_KEY)));
+  const [draft, setDraft] = useState(() => (editing || params.duplicateOf || params.amount ? null : loadDraft<Form>(getCtx().db, DRAFT_KEY)));
   const [pickerOpen, setPickerOpen] = useState(false);
   const [splitOpen, setSplitOpen] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);

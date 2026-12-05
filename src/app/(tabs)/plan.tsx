@@ -151,6 +151,7 @@ function SafeToSpend({ p }: { p: PlanView }) {
         <Icon name="questionmark.circle" size={16} color={colors.accent} />
         <AppText variant="callout" tone="accent">How is this worked out?</AppText>
       </Pressable>
+      <Button title="Can I afford this?" variant="secondary" icon="cart" onPress={() => router.push('/afford')} />
     </Card>
   );
 }

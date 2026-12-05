@@ -1,5 +1,5 @@
 /** Wording for budgets and alerts, shared by Plan, Home, Reports and the entry toast. No React. */
-import type { BudgetStatus, SpendingAllowance, Timing } from '../../domain/budget';
+import type { AffordCheck, BudgetStatus, SpendingAllowance, Timing } from '../../domain/budget';
 import { formatINR } from '../../domain/money';
 import type { BudgetAlert } from '../../services/budgetAlertService';
 
@@ -79,5 +79,47 @@ export function safeToSpendView(spending: SpendingAllowance | null, total: Budge
     caption: a.overBy > 0 ? 'Over budget this month' : `${formatINR(a.perDay)}/day · ${days(a.daysLeft)} left`,
     sentence: a.overBy > 0 ? `Over budget by ${formatINR(a.overBy)}, so there’s no daily allowance until next month.` : `${formatINR(a.perDay)} a day for the ${days(a.daysLeft)} left, including today.`,
     tone: a.overBy > 0 ? 'warning' : 'secondary',
+  };
+}
+
+/**
+ * "Can I afford this?" wording. `from` names the spending accounts ("HDFC") in accounts mode;
+ * in budget mode the pool is "your budget".
+ */
+export interface AffordView {
+  headline: string;
+  sentence: string;
+  tone: 'income' | 'warning' | 'expense';
+  icon: string;
+}
+
+export function affordView(c: AffordCheck, from: string): AffordView {
+  const pool = c.source === 'accounts' ? `in ${from}` : 'in your budget';
+  const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
+  if (c.verdict === 'today') {
+    return {
+      headline: 'Yes, it fits today',
+      sentence: `It’s within today’s ${formatINR(Math.max(0, c.safeToday))} safe to spend, leaving ${formatINR(c.safeToday - c.amount)} for the rest of today.`,
+      tone: 'income',
+      icon: 'checkmark.circle.fill',
+    };
+  }
+  if (c.verdict === 'month') {
+    const today = c.safeToday > 0 ? `more than today’s ${formatINR(c.safeToday)}` : 'over today’s amount';
+    return {
+      headline: 'Yes, but later days get less',
+      sentence: `It’s ${today}. The ${days(c.daysAfter)} after today would get ${formatINR(c.perDayAfter ?? 0)} a day instead of ${formatINR(c.perDay)}.`,
+      tone: 'warning',
+      icon: 'exclamationmark.circle.fill',
+    };
+  }
+  return {
+    headline: 'Not this month',
+    sentence:
+      c.left <= 0
+        ? `Nothing is left ${pool} this month${c.left < 0 ? `: it’s already ${formatINR(-c.left)} short` : ''}.`
+        : `It’s ${formatINR(c.short)} more than the ${formatINR(c.left)} left ${pool} this month.`,
+    tone: 'expense',
+    icon: 'xmark.circle.fill',
   };
 }

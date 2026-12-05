@@ -198,3 +198,10 @@
   - Balances, reports, exports and backups still show the money actually in the accounts. The combined balance drill-down shows "Minimum balance kept" so the parts still add up.
   - `tests/services/minBalance.test.ts`, a 0002 → 0003 upgrade test with data, and steps in `tests/e2e/spending.yaml`.
   - Fixed: the gradient on Home's card stayed at its first height when the card grew (e.g. once Safe to spend appeared), leaving a flat band at the bottom; it's now sized from layout.
+- 2026-12-05: **v1.1: "Can I afford this?"** (`ACCOUNTING_RULES.md` §6.4c; no migration)
+  - Plan › Safe to spend › "Can I afford this?" opens a keypad. The amount is checked live against today's safe to spend (spending accounts, or the budget): "Yes, it fits today", "Yes, but later days get less" (with the new daily amount beside today's), or "Not this month" (with the shortfall). Breakdown: left this month (opens the explainer), minus this, left after it.
+  - "Record ₹X as an expense" opens the entry with the amount filled in (`/entry?amount=<paise>`; the unsaved-draft banner is skipped).
+  - `displayAmount` moved from the entry screen to `features/entry/keypadLogic.ts` so both screens share it.
+  - Tests: `tests/domain/afford.test.ts` (verdicts, last day, over budget, flooring, wording, a 2,000-case property test) and `tests/services/afford.test.ts` (in both modes, the predicted daily amount equals tomorrow's after recording the purchase). Maestro: `tests/e2e/afford.yaml`.
+  - Fixed during the Simulator run: the result card ran under the keypad and the Clear button was off-screen. The repeated "÷ N days" line and the row caption are gone, and long-press ⌫ clears, as in the entry screen.
+  - Checked: typecheck, lint, 360 Jest tests, Release build on the iPhone 17 Simulator, `afford.yaml` passes. Not yet installed on the iPhone.

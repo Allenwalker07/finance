@@ -3,6 +3,8 @@
  * two operators in a row, more than two decimals in a number, or a leading-zero number. It is
  * evaluated with exact paise arithmetic by evaluateAmount (src/domain/money.ts).
  */
+import { formatINR } from '../../domain/money';
+
 export const OPERATORS = ['+', '−', '×', '÷'] as const;
 export type KeypadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '.' | (typeof OPERATORS)[number] | 'back' | 'clear';
 
@@ -48,4 +50,13 @@ export function exprFromPaise(paise: number): string {
   const r = Math.floor(paise / 100);
   const p = paise % 100;
   return p ? `${r}.${String(p).padStart(2, '0').replace(/0$/, '')}` : String(r);
+}
+
+/** The amount as typed, grouped Indian-style: "1250.5" → "₹1,250.5"; an expression is shown as is. */
+export function displayAmount(expr: string): string {
+  if (!expr) return '₹0';
+  if (hasOperator(expr)) return expr;
+  const [int, dec] = expr.split('.');
+  const grouped = formatINR(Number(int || '0') * 100);
+  return expr.includes('.') ? `${grouped}.${dec}` : grouped;
 }

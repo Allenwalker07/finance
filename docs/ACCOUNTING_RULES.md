@@ -84,6 +84,18 @@ An account can have a **minimum balance** the bank requires (`accounts.min_balan
 - **Unchanged**: account balances, reports (opening and closing balances), exports, backups and their integrity check all use the money actually in the accounts. The budget's daily allowance (6.4) doesn't use balances, so a minimum doesn't change it.
 - Changing a minimum changes no past figure, so it isn't blocked by closed months. It is audited.
 
+### 6.4c "Can I afford this?" (v1.1, added 2026-12-05)
+Checks an amount spent **today** against whichever safe to spend is in use (6.4a when spending accounts are chosen, otherwise the total budget's 6.4). Nothing is saved. Code: `domain/budget.ts` `affordBase` / `canAfford`; tests: `tests/domain/afford.test.ts`, `tests/services/afford.test.ts`.
+- `Left` = what's left for the rest of the month after today's spending so far: `Available − MoneyOutToday` (6.4a) or `Budget − SpentBeforeToday − Committed − SpentToday` (6.4).
+- `LeftAfter = Left − Amount`; `D` as in 6.4.
+- Verdict:
+  - **Fits today** when `Amount ≤ SafeToSpendToday`. Later days are never lowered by it (property-tested).
+  - **Later days get less** when it's more than today's safe to spend but `LeftAfter ≥ 0`. The screen shows `max(0, LeftAfter) ÷ (D − 1)` a day, floored to the paisa, next to today's daily amount.
+  - **Not this month** when `LeftAfter < 0`; the shortfall is `−LeftAfter`.
+- On the last day (`D = 1`) there are no later days: it either fits today or it doesn't.
+- The predicted later-day amount is exactly tomorrow's allowance once the purchase is recorded, unless something else changes (money coming in today, a bill, an edit). The service test records the purchase and checks this in both modes.
+- "Left" opens the safe-to-spend explainer, whose terms drill down to their rows.
+
 ### 6.5 Projection (v1.0 simple, v1.1 range)
 - Shown only after **≥ 7 elapsed days and ≥ 5 expense rows** in the period. Otherwise: "Not enough data yet".
 - `Projected = Spent + Fixed_remaining + VariableRate × (D − 1) + (variable portion of today's remaining allowance)`. Simplified for v1.0: `Spent + Fixed_remaining + VariableRate × (D − 1)`.

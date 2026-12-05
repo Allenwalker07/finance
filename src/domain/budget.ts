@@ -178,6 +178,62 @@ export function spendingAllowance(input: {
   };
 }
 
+// ---------------------------------------------------------------------------
+// "Can I afford this?" (§6.4c): a purchase today against whichever safe-to-spend is in use
+// ---------------------------------------------------------------------------
+
+/** What's left to share out this month, from the spending accounts or the budget. */
+export interface AffordBase {
+  source: 'accounts' | 'budget';
+  /** D: days left including today; at least 1. */
+  daysLeft: number;
+  /** Today's fixed daily amount. */
+  perDay: Paise;
+  /** perDay − money out (or spent) today; negative means over today. */
+  safeToday: Paise;
+  /** Left for the rest of the month after what's already gone today: available − outToday, or remaining − spentToday. */
+  left: Paise;
+}
+
+/** The base from the spending accounts when chosen, otherwise from the total budget's allowance; null when neither. */
+export function affordBase(spending: SpendingAllowance | null, allowance: Allowance | null): AffordBase | null {
+  if (spending) return { source: 'accounts', daysLeft: spending.daysLeft, perDay: spending.perDay, safeToday: spending.safeToday, left: spending.available - spending.outToday };
+  if (allowance) return { source: 'budget', daysLeft: allowance.daysLeft, perDay: allowance.perDay, safeToday: allowance.safeToday, left: allowance.remaining - allowance.spentToday };
+  return null;
+}
+
+export type AffordVerdict = 'today' | 'month' | 'no';
+
+export interface AffordCheck extends AffordBase {
+  amount: Paise;
+  /** today: within today's safe to spend; month: fits the month but later days get less; no: more than is left. */
+  verdict: AffordVerdict;
+  /** left − amount; negative when it doesn't fit. */
+  leftAfter: Paise;
+  /** Days after today: D − 1. */
+  daysAfter: number;
+  /** max(0, leftAfter) ÷ (D − 1), floored to the paisa, as tomorrow's allowance would be; null on the last day. */
+  perDayAfter: Paise | null;
+  /** How much more it needs than is left; 0 when it fits. */
+  short: Paise;
+}
+
+/** Whether `amount` spent today fits. Nothing is saved: it's what the numbers would be after it. */
+export function canAfford(base: AffordBase, amount: Paise): AffordCheck {
+  const leftAfter = base.left - amount;
+  const daysAfter = base.daysLeft - 1;
+  const verdict: AffordVerdict = amount <= base.safeToday ? 'today' : leftAfter >= 0 ? 'month' : 'no';
+  return {
+    ...base,
+    amount,
+    verdict,
+    leftAfter,
+    daysAfter,
+    perDayAfter: daysAfter > 0 ? Math.floor(Math.max(0, leftAfter) / daysAfter) : null,
+    short: Math.max(0, -leftAfter),
+  };
+}
+
 export type Timing = 'past' | 'current' | 'future';
 
 export function timingOf(period: Period, today: ISODate): Timing {
