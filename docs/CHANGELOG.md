@@ -204,4 +204,4 @@
   - `displayAmount` moved from the entry screen to `features/entry/keypadLogic.ts` so both screens share it.
   - Tests: `tests/domain/afford.test.ts` (verdicts, last day, over budget, flooring, wording, a 2,000-case property test) and `tests/services/afford.test.ts` (in both modes, the predicted daily amount equals tomorrow's after recording the purchase). Maestro: `tests/e2e/afford.yaml`.
   - Fixed during the Simulator run: the result card ran under the keypad and the Clear button was off-screen. The repeated "÷ N days" line and the row caption are gone, and long-press ⌫ clears, as in the entry screen.
-  - Checked: typecheck, lint, 360 Jest tests, Release build on the iPhone 17 Simulator, `afford.yaml` passes. Not yet installed on the iPhone.
+  - Checked: typecheck, lint, 360 Jest tests, Release build on the iPhone 17 Simulator, `afford.yaml` passes. Installed on the iPhone 2026-12-05.
