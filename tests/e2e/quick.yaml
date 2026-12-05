@@ -1,0 +1,44 @@
+# §3A Quick entry: a ₹40 food expense in at most 3 taps after the amount, then the draft survives the
+# app being killed. Starts from a fresh install via the onboarding flow (HDFC ₹18,400 · SBI ₹6,500.50 · Cash ₹800).
+# Written 2026-12-05 without a Simulator run: run it on the Mac (npm run test:e2e) before relying on it.
+appId: com.allenc.finance
+---
+- runFlow: onboarding.yaml
+
+# 1) ₹40 vending purchase: the amount, then 2 taps (category, Save). The default account is filled in.
+- tapOn: "Add transaction"
+- tapOn: { id: "key-4" }
+- tapOn: { id: "key-0" }
+- tapOn: "Food & Dining"           # tap 1 after the amount
+- assertVisible: "Account · first account"
+- takeScreenshot: quick-01-entry
+- tapOn: "Save expense ₹40"        # tap 2 after the amount
+- assertVisible: "Saved ₹40 · Food & Dining"
+- assertVisible: "HDFC, balance 18360 rupees"
+- assertVisible: "Expenses, 40 rupees"
+
+# 2) The category used last now comes first among the suggestions, so a repeat is just as quick.
+- tapOn: "Add transaction"
+- tapOn: { id: "key-4" }
+- tapOn: { id: "key-0" }
+- tapOn: "Food & Dining"
+- tapOn: "Save expense ₹40"
+- assertVisible: "Expenses, 80 rupees"
+
+# 3) An unsaved amount survives the app being killed, and Restore brings it back.
+- tapOn: "Add transaction"
+- tapOn: { id: "key-1" }
+- tapOn: { id: "key-2" }
+- tapOn: { id: "key-5" }
+- assertVisible: "₹125"
+# The draft is written 300 ms after the last key press.
+- waitForAnimationToEnd
+- stopApp
+- launchApp
+- tapOn: "Add transaction"
+- assertVisible: "Unsaved entry .*125.* from earlier"
+- takeScreenshot: quick-02-draft
+- tapOn: "Restore"
+- tapOn: "Food & Dining"
+- tapOn: "Save expense ₹125"
+- assertVisible: "Expenses, 205 rupees"
