@@ -8,7 +8,8 @@ appId: com.allenc.finance
 - scrollUntilVisible:
     element: "Just looking.*"
 - tapOn: "Just looking.*"
-- assertVisible: "Good .*, Demo"
+- assertVisible:
+    id: "home-header"
 
 # Budget mode first: no "From HDFC" on Home
 - assertVisible:

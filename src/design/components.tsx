@@ -152,6 +152,7 @@ export function Money({
   countUp?: boolean;
 }) {
   const reduced = useReducedMotion();
+  const { colors } = useTheme();
   const paise = useCountUp(target, !!countUp && !hidden && !reduced);
   let text: string;
   let tone: Tone = 'primary';
@@ -182,13 +183,29 @@ export function Money({
     text = formatINR(paise);
     if (kind === 'balance' && target < 0) tone = 'warning';
   }
+  // Passbook figures: on big amounts the paise sit smaller (and, in neutral tones, lighter), so the
+  // rupees lead and ₹25,700.50 reads alongside ₹18,400. VoiceOver still reads the whole amount.
+  const paiseScale = PASSBOOK[variant];
+  const split = !hidden && paiseScale ? /^(.*)(\.\d\d)$/.exec(text) : null;
+  const finalTone = onHero ? 'onHero' : tone;
+  const paiseColor = finalTone === 'onHero' ? ON_HERO_MUTED : finalTone === 'primary' ? colors.textSecondary : undefined;
   return (
     // Large text sizes: an amount shrinks to fit rather than being cut off with "…".
-    <AppText variant={variant} tone={onHero ? 'onHero' : tone} tabular style={style} accessibilityLabel={spoken} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
-      {text}
+    <AppText variant={variant} tone={finalTone} tabular style={style} accessibilityLabel={spoken} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
+      {split ? (
+        <>
+          {split[1]}
+          <Text style={{ fontSize: Math.round(TYPE[variant].fontSize * paiseScale!), color: paiseColor }}>{split[2]}</Text>
+        </>
+      ) : (
+        text
+      )}
     </AppText>
   );
 }
+
+/** The figure sizes whose paise are set small (see Money), and how small; row amounts less so, to stay legible. */
+const PASSBOOK: Partial<Record<TypeVariant, number>> = { hero: 0.6, title: 0.6, heading: 0.6, bodyStrong: 0.76 };
 
 /**
  * An SF Symbol. Decorative: hidden from VoiceOver, which otherwise reads a symbol's own name into
@@ -561,7 +578,7 @@ export function AddButton({ onPress, bottomOffset = 96 }: { onPress: () => void;
       accessibilityLabel="Add transaction"
       style={({ pressed }) => [
         styles.fab,
-        { backgroundColor: colors.accent, shadowColor: colors.accent, bottom: bottomOffset, transform: [{ scale: pressed ? 0.94 : 1 }] },
+        { backgroundColor: colors.accent, bottom: bottomOffset, transform: [{ scale: pressed ? 0.94 : 1 }] },
       ]}
     >
       <Icon name="plus" size={24} color={colors.onAccent} weight="semibold" />
@@ -896,9 +913,11 @@ const styles = StyleSheet.create({
     borderRadius: 29,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowOpacity: 0.38,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
+    // Neutral, not an accent glow: the button stands out by its colour, the shadow only lifts it.
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
   },
   emptyIcon: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
 });

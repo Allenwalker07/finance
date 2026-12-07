@@ -7,7 +7,7 @@ import { useLargeText } from '../../design/a11y';
 import { AddButton, AppText, Button, Card, Divider, FigureRow, Icon, IconTile, Money, ROW_INSET, Screen, SectionHeader, spokenAmount, StatTile } from '../../design/components';
 import { Avatar, HeroCard, HeroRings } from '../../design/hero';
 import { useTheme } from '../../design/ThemeProvider';
-import { HERO_PANEL, HERO_TRACK, ON_HERO_MUTED, RADIUS, SPACE, TOUCH, type TintName } from '../../design/tokens';
+import { HERO_PANEL, HERO_TRACK, ON_HERO_MUTED, RADIUS, SPACE, TOUCH } from '../../design/tokens';
 import { percentText, pieSlices } from '../../domain/chart';
 import { formatINR } from '../../domain/money';
 import { signingStatus, whenText } from '../../domain/signing';
@@ -37,20 +37,6 @@ const ACCOUNT_ICONS: Record<string, string> = {
   other: 'circle.grid.2x2',
 };
 
-const ACCOUNT_TINTS: Record<string, TintName> = {
-  bank: 'blue',
-  cash: 'green',
-  wallet: 'orange',
-  savings: 'indigo',
-  credit: 'pink',
-  other: 'gray',
-};
-
-function greetingPart() {
-  const h = new Date().getHours();
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-}
-
 /** Whole days since an instant; display only, so it reads the clock directly. */
 function daysSince(iso: string): number {
   return Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
@@ -68,6 +54,9 @@ export default function Home() {
   const day = daysElapsedInclusive(today, h.period);
   const len = periodLength(h.period);
   const elapsed = day / len;
+  const weekday = new Date(`${today}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long' });
+  const toGo = len - day;
+  const todayLine = `${weekday} ${Number(today.slice(8))} · ${toGo === 0 ? 'last day' : `${toGo} day${toGo === 1 ? '' : 's'} left`}`;
   const b = h.budget;
   const over = !!b && b.left < 0;
   const ahead = !!b && aheadOfPace(b, elapsed);
@@ -101,7 +90,7 @@ export default function Home() {
                 accessibilityLabel={`${a.name}, balance ${h.privacy ? 'hidden' : spokenAmount(a.balance)}${a.min_balance > 0 && a.balance < a.min_balance ? ', below its minimum balance' : ''}`}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: SPACE.md, minHeight: TOUCH + SPACE.md, opacity: pressed ? 0.55 : 1 })}
               >
-                <IconTile name={ACCOUNT_ICONS[a.type] ?? 'circle'} tint={ACCOUNT_TINTS[a.type] ?? 'gray'} />
+                <IconTile name={ACCOUNT_ICONS[a.type] ?? 'circle'} tint="gray" soft />
                 <View style={{ flex: 1 }}>
                   <AppText variant="body" numberOfLines={1}>
                     {a.name}
@@ -121,7 +110,7 @@ export default function Home() {
     month: () =>
       h.income === 0 && h.expenses === 0 ? null : (
       <>
-        <SectionHeader title={`${monthName} so far`} />
+        <SectionHeader title="This month" />
         <View style={{ gap: SPACE.sm }}>
           {/* Side by side; stacked at the largest text sizes so neither amount is squeezed. */}
           <View style={{ flexDirection: large ? 'column' : 'row', gap: SPACE.sm }}>
@@ -144,7 +133,7 @@ export default function Home() {
       const pct = new Map(pie.slices.map((x) => [x.key, percentText(x.tenths)]));
       return (
         <>
-          <SectionHeader title={`Where it went · ${monthName} so far`} action={<ReportsLink />} />
+          <SectionHeader title="Where it went" action={<ReportsLink />} />
           <Card style={{ gap: SPACE.sm }}>
             {pie.slices.length > 0 && (
               <PieChart
@@ -170,8 +159,9 @@ export default function Home() {
                 <LegendLine
                   marker={
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.sm }}>
+                      {/* The dot carries the slice's colour; the glyph stays quiet, so each colour shows once. */}
                       <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: colorOf(i) }} />
-                      <Icon name={c.icon ?? 'circle'} size={18} color={colorOf(i)} />
+                      <Icon name={c.icon ?? 'circle'} size={18} color={colors.textSecondary} />
                     </View>
                   }
                   label={c.name}
@@ -181,7 +171,7 @@ export default function Home() {
               </Pressable>
             ))}
             {pie.leftOut > 0 && (
-              <AppText variant="caption" tone="secondary">{`Refunds (${formatINR(pie.leftOut)}) aren’t a slice of the chart.`}</AppText>
+              <AppText variant="caption" tone="secondary">{`Refunds (${formatINR(pie.leftOut)}) aren’t a slice of the chart`}</AppText>
             )}
           </Card>
         </>
@@ -246,21 +236,10 @@ export default function Home() {
         <Screen
           header={
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.md }}>
-              <View style={{ flex: 1 }}>
-                <AppText variant="eyebrow" tone="secondary">
-                  {`${new Date(`${today}T00:00:00`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}`.toUpperCase()}
-                </AppText>
-                {/* One element for VoiceOver: "Good evening, Alex". */}
-                <View accessible accessibilityRole="header" accessibilityLabel={h.displayName ? `${greetingPart()}, ${h.displayName}` : greetingPart()}>
-                  {h.displayName ? (
-                    <>
-                      <AppText variant="heading" tone="secondary" style={{ marginTop: SPACE.xs }}>{`${greetingPart()},`}</AppText>
-                      <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{h.displayName}</AppText>
-                    </>
-                  ) : (
-                    <AppText variant="title" style={{ marginTop: SPACE.xs }}>{greetingPart()}</AppText>
-                  )}
-                </View>
+              {/* The title names the period; the line above says where in it today is. One element for VoiceOver. */}
+              <View style={{ flex: 1 }} accessible accessibilityRole="header" accessibilityLabel={`${monthName}. ${todayLine}`} testID="home-header">
+                <AppText variant="callout" tone="secondary">{todayLine}</AppText>
+                <AppText variant="title" numberOfLines={1}>{monthName}</AppText>
               </View>
               <Pressable
                 onPress={() => router.push('/settings')}
@@ -394,10 +373,10 @@ export default function Home() {
           {h.closeCandidate && <CloseCard period={h.closeCandidate} />}
           {h.dueReminders.length > 0 && (
             <Card onPress={() => router.push('/recurring')} accessibilityLabel={`${h.dueReminders.length} recurring payment${h.dueReminders.length === 1 ? '' : 's'} to confirm`} style={{ marginTop: SPACE.md, flexDirection: 'row', alignItems: 'center', gap: SPACE.md }}>
-              <IconTile name="bell.badge.fill" tint="orange" size={40} />
+              <IconTile name="bell.badge.fill" tint="accent" soft size={40} />
               <View style={{ flex: 1 }}>
                 <AppText variant="bodyStrong">{h.dueReminders.length === 1 ? `${ruleName(h.dueReminders[0].rule)} is due` : `${h.dueReminders.length} payments are due`}</AppText>
-                <AppText variant="caption" tone="secondary">Tap to record them once paid, or skip.</AppText>
+                <AppText variant="caption" tone="secondary">{`Tap to record ${h.dueReminders.length === 1 ? 'it' : 'them'} once paid, or skip`}</AppText>
               </View>
               <Icon name="chevron.right" size={14} color={colors.textTertiary} />
             </Card>
@@ -405,11 +384,11 @@ export default function Home() {
 
           {h.totalTransactions === 0 && (
             <Card onPress={() => router.push('/entry')} accessibilityLabel="Log your first expense" style={{ marginTop: SPACE.md, flexDirection: 'row', alignItems: 'center', gap: SPACE.md }}>
-              <IconTile name="square.and.pencil" tint="accent" size={40} />
+              <IconTile name="square.and.pencil" tint="accent" soft size={40} />
               <View style={{ flex: 1 }}>
                 <AppText variant="bodyStrong">Log your first expense</AppText>
                 <AppText variant="caption" tone="secondary">
-                  Tap + whenever you spend.
+                  Tap + whenever you spend
                 </AppText>
               </View>
               <Icon name="chevron.right" size={16} color={colors.textTertiary} />
@@ -490,7 +469,7 @@ function CloseCard({ period }: { period: Period }) {
     <Card style={{ marginTop: SPACE.md, gap: SPACE.sm }}>
       {/* Stacked at the largest text sizes, so the month's name isn't broken mid-word. */}
       <View style={{ flexDirection: large ? 'column' : 'row', alignItems: large ? 'flex-start' : 'center', gap: SPACE.md }}>
-        <IconTile name="checkmark.seal.fill" tint="accent" size={40} />
+        <IconTile name="checkmark.seal.fill" tint="accent" soft size={40} />
         <View style={{ flex: 1 }}>
           <AppText variant="bodyStrong">{`Close ${month}`}</AppText>
           <AppText variant="caption" tone="secondary">Check it all adds up, then lock it · about 4 min</AppText>
@@ -512,7 +491,7 @@ function BackupCard({ h }: { h: HomeSummary }) {
     <>
       <SectionHeader title="Backup" />
       <Card onPress={() => router.push('/backup')} accessibilityLabel={`Backup. ${card.text}`} style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.md }}>
-        <IconTile name={card.stale ? 'exclamationmark.triangle.fill' : 'checkmark.shield.fill'} tint={card.stale ? 'orange' : 'green'} />
+        <IconTile name={card.stale ? 'exclamationmark.triangle.fill' : 'checkmark.shield.fill'} tint={card.stale ? 'orange' : 'gray'} soft />
         <AppText variant="callout" tone={card.stale ? 'warning' : 'secondary'} style={{ flex: 1 }}>
           {card.text}
         </AppText>

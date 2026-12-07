@@ -7,7 +7,8 @@ appId: com.allenc.finance
 - assertVisible: "Welcome"
 - tapOn: "Just looking? Try the demo"
 - assertVisible: "DEMO · sample data. Your own data is safe."
-- assertVisible: "Good .*, Demo"
+- assertVisible:
+    id: "home-header"
 - takeScreenshot: p7-01-demo-home
 
 # Where it went: a pie of this month so far, labelled outside, percentages in the legend, rows drill down
@@ -30,7 +31,8 @@ appId: com.allenc.finance
 - takeScreenshot: p7-09-reports-pie
 - tapOn: "Home"
 - scrollUntilVisible:
-    element: "Good .*, Demo"
+    element:
+      id: "home-header"
     direction: UP
 
 # Three months of a student's spending: Activity is full, and pages in as you scroll

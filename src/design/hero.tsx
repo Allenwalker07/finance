@@ -50,12 +50,15 @@ export function GradientFill() {
   );
 }
 
+/** A soft, neutral shadow (light mode only): depth without a coloured glow. */
+const HERO_SHADOW = { shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } };
+
 /** A card on the accent gradient. Everything inside uses the `onHero` tones. */
 export function HeroCard({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { colors, isDark } = useTheme();
   return (
     // The shadow sits on an outer view: the inner one clips the gradient to the rounded corners.
-    <View style={isDark ? undefined : { shadowColor: colors.hero[1], shadowOpacity: 0.3, shadowRadius: 18, shadowOffset: { width: 0, height: 10 } }}>
+    <View style={isDark ? undefined : HERO_SHADOW}>
       <View style={[{ borderRadius: RADIUS.xl, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.hero[0], padding: SPACE.xl - SPACE.xs }, style]}>
         <GradientFill />
         {children}
@@ -91,7 +94,7 @@ export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
 export function HeroTile({ icon, size = 88 }: { icon: string; size?: number }) {
   const { colors, isDark } = useTheme();
   return (
-    <View style={isDark ? undefined : { shadowColor: colors.hero[1], shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } }}>
+    <View style={isDark ? undefined : HERO_SHADOW}>
       <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.26), borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.hero[0], alignItems: 'center', justifyContent: 'center' }}>
         <GradientFill />
         <Icon name={icon} size={Math.round(size * 0.5)} color={ON_HERO} weight="semibold" />

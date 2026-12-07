@@ -239,3 +239,11 @@
   - Settings: the device and performance checks appear after seven taps on Version.
   - Largest text size: the safe-to-spend panel and the Close card stack instead of breaking words; the account-type switch fits.
   - Checked: typecheck, lint, 432 Jest tests, all 12 Maestro flows on a Release build on the iPhone 17 Simulator (flows updated for the new wording; Reports now checks the statement link), screenshots in light, dark and the largest text size. Installed on the iPhone 2026-12-06.
+- 2026-12-07: **Home polish** (an "unslop" pass: fixes only, same layout, teal and system font)
+  - Header: the month as the title ("December") with "Monday 7 · 24 days left" above it, instead of a greeting under an all-caps date. Flows find Home by `testID="home-header"`.
+  - Passbook figures (`Money`): on hero, title, heading and bodyStrong amounts the paise are set smaller (and lighter in neutral tones), so ₹25,700.50 reads alongside ₹18,400. VoiceOver reads the whole amount.
+  - Neutral shadows: the hero card, hero tile and ＋ button no longer cast an accent-coloured glow.
+  - Quieter icons on Home: grey account tiles, pale accent tiles on the cards; in "Where it went" the dot carries the category colour and the glyph is grey.
+  - Last 7 days: thin bars on a baseline (a day with nothing spent is just the line), so quiet days look small instead of like equal pills.
+  - Wording: "This month", "Where it went" (the month is in the header); no full stops on short captions; "record it" for a single bill.
+  - Checked: typecheck, lint, 432 Jest tests, all 12 Maestro flows on a Release build on the iPhone 17 Simulator, screenshots in light, dark and demo. Installed on the iPhone 2026-12-07.

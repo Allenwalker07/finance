@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="iPhone 17 - iOS 27.0 - F06449D2-482B-4BC1-B923-0DDCCC796ED0" tests="12" failures="0" time="1367.262" timestamp="2026-12-07T12:54:10">
+    <testcase id="demo" name="demo" classname="demo" file="tests/e2e/demo.yaml" time="80.995" timestamp="2026-12-07T12:54:10" status="SUCCESS"/>
+    <testcase id="plan" name="plan" classname="plan" file="tests/e2e/plan.yaml" time="164.316" timestamp="2026-12-07T12:55:31" status="SUCCESS"/>
+    <testcase id="swipe" name="swipe" classname="swipe" file="tests/e2e/swipe.yaml" time="31.475" timestamp="2026-12-07T12:58:15" status="SUCCESS"/>
+    <testcase id="onboarding" name="onboarding" classname="onboarding" file="tests/e2e/onboarding.yaml" time="52.034" timestamp="2026-12-07T12:58:47" status="SUCCESS"/>
+    <testcase id="reports" name="reports" classname="reports" file="tests/e2e/reports.yaml" time="271.736" timestamp="2026-12-07T12:59:39" status="SUCCESS"/>
+    <testcase id="lowbalance" name="lowbalance" classname="lowbalance" file="tests/e2e/lowbalance.yaml" time="79.981" timestamp="2026-12-07T13:04:11" status="SUCCESS"/>
+    <testcase id="spending" name="spending" classname="spending" file="tests/e2e/spending.yaml" time="74.012" timestamp="2026-12-07T13:05:31" status="SUCCESS"/>
+    <testcase id="afford" name="afford" classname="afford" file="tests/e2e/afford.yaml" time="79.476" timestamp="2026-12-07T13:06:45" status="SUCCESS"/>
+    <testcase id="close" name="close" classname="close" file="tests/e2e/close.yaml" time="159.234" timestamp="2026-12-07T13:08:04" status="SUCCESS"/>
+    <testcase id="transactions" name="transactions" classname="transactions" file="tests/e2e/transactions.yaml" time="132.862" timestamp="2026-12-07T13:10:43" status="SUCCESS"/>
+    <testcase id="quick" name="quick" classname="quick" file="tests/e2e/quick.yaml" time="93.031" timestamp="2026-12-07T13:12:56" status="SUCCESS"/>
+    <testcase id="people" name="people" classname="people" file="tests/e2e/people.yaml" time="147.974" timestamp="2026-12-07T13:14:29" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

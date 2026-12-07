@@ -7,7 +7,7 @@
  * selection through `selected` / `onSelect`. VoiceOver reads the chart as one summary sentence.
  */
 import { useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { percentText, type Slice } from '../domain/chart';
@@ -155,21 +155,21 @@ export function chartColor(rank: number, other: string): string {
 
 /**
  * A week of spending as seven bars, one per day, the last one (today) in the accent colour. Heights
- * are relative to the week's largest day; a day with nothing spent keeps a stub so the row reads as
- * seven days. No figures: the card that holds it opens the rows.
+ * are relative to the week's largest day and stand on one baseline, so a quiet day is visibly small
+ * and a day with nothing spent is just the line. No figures: the card that holds it opens the rows.
  */
-export function WeekBars({ days, height = 56 }: { days: { key: string; label: string; value: number }[]; height?: number }) {
+export function WeekBars({ days, height = 64 }: { days: { key: string; label: string; value: number }[]; height?: number }) {
   const { colors } = useTheme();
   const max = Math.max(1, ...days.map((d) => d.value));
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: SPACE.sm }} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {days.map((d, i) => {
         const today = i === days.length - 1;
-        const h = d.value > 0 ? Math.max(6, Math.round((d.value / max) * height)) : 4;
+        const h = d.value > 0 ? Math.max(3, Math.round((d.value / max) * height)) : 0;
         return (
           <View key={d.key} style={{ flex: 1, alignItems: 'center', gap: SPACE.xs }}>
-            <View style={{ height, alignSelf: 'stretch', justifyContent: 'flex-end' }}>
-              <View style={{ height: h, borderRadius: 5, borderCurve: 'continuous', backgroundColor: today ? colors.accent : d.value > 0 ? colors.textTertiary : colors.surfaceSunken, opacity: today || d.value <= 0 ? 1 : 0.55 }} />
+            <View style={{ height, alignSelf: 'stretch', justifyContent: 'flex-end', borderBottomWidth: StyleSheet.hairlineWidth * 2, borderColor: colors.textTertiary }}>
+              <View style={{ height: h, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: today ? colors.accent : colors.textTertiary, opacity: today ? 1 : 0.45 }} />
             </View>
             <AppText variant="caption" tone={today ? 'accent' : 'secondary'} maxFontSizeMultiplier={1.3}>{d.label}</AppText>
           </View>
