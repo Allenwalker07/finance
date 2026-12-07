@@ -50,4 +50,16 @@ describe('home summary', () => {
     const drill = getDrillDown(ctx.db, { kind: 'expenses', start: h.week[0].date, end: h.week[6].date });
     expect(drill.total).toBe(15_000);
   });
+
+  it('"Log your first expense" counts every month, not just this one', () => {
+    const ctx = testCtx();
+    completeOnboarding(ctx, { displayName: '', accounts: [{ name: 'HDFC', type: 'bank', openingBalance: 1_000_000, openingDate: '2026-09-01' }], monthlyBudget: null });
+    expect(getHomeSummary(ctx.db, '2026-09-10').totalTransactions).toBe(0); // the opening balance isn't a transaction
+    const [hdfc] = ctx.db.all<{ id: string }>("SELECT id FROM accounts WHERE name = 'HDFC'");
+    createTx(ctx, { id: ctx.newId(), type: 'expense', date: '2026-09-20', amount: 10_000, accountId: hdfc.id, categoryId: categoryId(ctx, 'Food & Dining') });
+
+    const october = getHomeSummary(ctx.db, '2026-10-02');
+    expect(october.transactionCount).toBe(0); // nothing yet this month…
+    expect(october.totalTransactions).toBe(1); // …but the user has logged before, so Home doesn't ask for a "first" expense
+  });
 });

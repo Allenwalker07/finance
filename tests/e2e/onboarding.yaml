@@ -28,6 +28,12 @@ appId: com.allenc.finance
     id: "account-0-balance"
 - inputText: "18400"
 - waitForAnimationToEnd
+# Setup starts with one bank and Cash; a second bank goes in before Cash
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Add another account"
+    centerElement: true
+- tapOn: "Add another account"
 - scrollUntilVisible:
     element:
       id: "account-1-name"

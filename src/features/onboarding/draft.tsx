@@ -3,16 +3,9 @@ import { createContext, useContext, useState, type Dispatch, type ReactNode, typ
 
 import { parseAmount } from '../../domain/money';
 import { localToday, periodFor } from '../../domain/period';
-import type { AccountType } from '../../services/accountService';
+import { initialAccounts, type DraftAccount } from './accountsDraft';
 
-export type DraftAccount = {
-  key: string;
-  name: string;
-  type: AccountType;
-  /** Raw text as typed, parsed on submit */
-  balanceText: string;
-  asOf: 'today' | 'monthStart';
-};
+export type { DraftAccount } from './accountsDraft';
 
 export type OnboardingDraft = {
   displayName: string;
@@ -22,11 +15,7 @@ export type OnboardingDraft = {
 
 const initial: OnboardingDraft = {
   displayName: '',
-  accounts: [
-    { key: 'a1', name: '', type: 'bank', balanceText: '', asOf: 'today' },
-    { key: 'a2', name: '', type: 'bank', balanceText: '', asOf: 'today' },
-    { key: 'cash', name: 'Cash', type: 'cash', balanceText: '', asOf: 'today' },
-  ],
+  accounts: initialAccounts(),
   budgetText: '',
 };
 

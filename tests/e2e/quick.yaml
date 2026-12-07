@@ -10,7 +10,7 @@ appId: com.allenc.finance
 - tapOn: { id: "key-4" }
 - tapOn: { id: "key-0" }
 - tapOn: "Food & Dining"           # tap 1 after the amount
-- assertVisible: "Account · first account"
+- assertVisible: "Account"
 - takeScreenshot: quick-01-entry
 - tapOn: "Save expense ₹40"        # tap 2 after the amount
 - assertVisible: "Saved ₹40 · Food & Dining"

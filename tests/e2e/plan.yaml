@@ -9,7 +9,7 @@ appId: com.allenc.finance
 - tapOn: "Plan"
 - assertVisible: "Safe to spend today"
 - assertVisible: "Safe to spend today, .* rupees.*"  # may end in paise, depending on the days left
-- assertVisible: "Not enough data yet.*"
+- assertVisible: "After a week of spending, you’ll see where the month is heading."
 - takeScreenshot: p4-01-plan
 
 # 2) Add a category budget for every month
@@ -105,7 +105,7 @@ appId: com.allenc.finance
 # 8) Home shows safe-to-spend; Reports shows budget vs actual
 - tapOn: "Home"
 - assertVisible: { id: "home-safe-today" }
-- assertVisible: "Spent 530 rupees of 15000 rupees budget.*"
+- assertVisible: "14470 rupees left of 15000 rupees this month, 4% used.*"
 - takeScreenshot: p4-07-home
 - tapOn: "Reports"
 - scrollUntilVisible:

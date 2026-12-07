@@ -87,6 +87,8 @@ export interface HomeSummary {
   /** A month ready to close (its last day, or ended and not closed); null when there's none. */
   closeCandidate: Period | null;
   transactionCount: number;
+  /** Every transaction ever recorded (not deleted); opening balances live on the accounts, so they don't count. */
+  totalTransactions: number;
   recent: ActivityRow[];
   /** Every category with spending this month, largest first, summing exactly to `expenses`. */
   topCategories: TopCategory[];
@@ -134,6 +136,7 @@ export function getHomeSummary(db: Db, today: ISODate): HomeSummary {
     dueReminders: pendingReminders(db, today),
     upcoming: upcoming(db, today, 7).slice(0, 4),
     transactionCount: s.transactionCount,
+    totalTransactions: txs.length,
     recent: listActivity(db, {}, 5),
     topCategories: top,
     widgets: homeWidgets(db),

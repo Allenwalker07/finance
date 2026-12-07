@@ -60,6 +60,7 @@ Personal, offline-first iPhone finance tracker for one user. The full plan is in
 - `Screen` modes: default (tab page), `modal` (card modal, no status-bar inset), `inSheet` (formSheet, no ScrollView, because iOS sheets don't size one), `footerAboveKeyboard` (short forms whose button must stay reachable).
 - Money is shown only through `<Money>`: sign or icon for every kind, tabular digits, a VoiceOver label ("Expense 80 rupees"). On iOS, Maestro matches that label, not the visible text.
 - Every input gets a `testID`. VoiceOver labels must match the visible words.
+- Calm by default (2026-12-06): one lead number per card; hide cards that are empty, zero or only alarming on day 1; technical detail (reconciliation, data requirements, diagnostics) goes one tap deeper, never away. Write for someone who has never kept accounts.
 - Data in screens comes from `useLiveQuery`, which re-runs after every committed write while its screen is on view (a hidden tab, or a screen under a sheet, catches up when shown). Unchanged parts of a result keep their identity (`state/share.ts`), so a component whose data didn't change doesn't re-render. Query results are read-only: never sort or modify them in place. Route files in `src/app/` export only the screen; helpers live in `src/features/`.
 
 ## Working rules

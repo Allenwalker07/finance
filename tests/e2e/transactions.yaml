@@ -4,7 +4,7 @@ appId: com.allenc.finance
 ---
 - runFlow: onboarding.yaml
 
-# 1) Expense with a calculator sum: 120+45+30 = ₹195, Food & Dining, default account (HDFC, "first account")
+# 1) Expense with a calculator sum: 120+45+30 = ₹195, Food & Dining, default account (HDFC, the first)
 - tapOn: "Add transaction"
 - tapOn: { id: "key-1" }
 - tapOn: { id: "key-2" }
@@ -17,7 +17,7 @@ appId: com.allenc.finance
 - tapOn: { id: "key-0" }
 - assertVisible: "= ₹195"
 - tapOn: "Food & Dining"
-- assertVisible: "Account · first account"
+- assertVisible: "Account"
 - takeScreenshot: tx-01-entry
 - tapOn: "Save expense ₹195"
 - assertVisible: "Saved ₹195 · Food & Dining"

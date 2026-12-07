@@ -5,7 +5,7 @@ appId: com.allenc.finance
 - launchApp:
     clearState: true
 - assertVisible: "Welcome"
-- tapOn: "Just looking? Try it with demo data"
+- tapOn: "Just looking? Try the demo"
 - assertVisible: "DEMO · sample data. Your own data is safe."
 - assertVisible: "Good .*, Demo"
 - takeScreenshot: p7-01-demo-home

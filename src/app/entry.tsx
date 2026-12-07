@@ -2,7 +2,8 @@ import * as Haptics from 'expo-haptics';
 /**
  * Quick entry (spec §3A). Add or edit an expense, income or transfer in a few taps.
  * - The transaction id is created when the form opens, so a repeated Save can't duplicate it.
- * - Remembered values (account, date) are always visible with the reason they were chosen.
+ * - Remembered values (account, date) are always visible; the account says why only when that tells the user
+ *   something (a category's default, or the last one used).
  * - The form is autosaved as a draft; after a crash the next open offers to restore it.
  */
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -53,12 +54,10 @@ type Form = {
 };
 
 const DRAFT_KEY = 'entry';
-const REASON_LABEL: Record<string, string> = {
+/** Reasons worth saying next to "Account"; the first account, a tap, or an edit's own account go unsaid. */
+const REASON_LABEL: Partial<Record<string, string>> = {
   category: 'default for this category',
   'last-used': 'last used',
-  first: 'first account',
-  chosen: 'chosen',
-  original: 'as saved',
 };
 
 function freshForm(type: EntryType = 'expense'): Form {
@@ -382,7 +381,7 @@ export default function Entry() {
             <CategoryTile label="All" icon="square.grid.2x2.fill" onPress={() => setPickerOpen(true)} />
           </View>
           <AppText variant="caption" tone="secondary" style={{ paddingHorizontal: SPACE.lg, marginTop: SPACE.xs }}>
-            {`Account${form.accountReason && form.accountReason !== 'chosen' ? ` · ${REASON_LABEL[form.accountReason]}` : ''}`}
+            {`Account${form.accountReason && REASON_LABEL[form.accountReason] ? ` · ${REASON_LABEL[form.accountReason]}` : ''}`}
           </AppText>
           {someoneElsePaid ? (
             <AppText variant="caption" tone="secondary" style={{ paddingHorizontal: SPACE.lg }}>No account: someone else paid</AppText>

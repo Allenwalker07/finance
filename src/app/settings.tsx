@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { useRef } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
 import { AppText, Card, Chip, Divider, Icon, ListRow, ROW_INSET, Screen, SectionHeader } from '../design/components';
@@ -33,6 +34,18 @@ export default function Settings() {
   const budget = useLiveQuery((db) => effectiveTotalBudget(db, periodFor(localToday(), startDay(db)).key));
   const demo = useDataSet() === 'demo';
   const name = useLiveQuery((db) => getSetting<string>(db, 'display_name', ''));
+  const developer = useLiveQuery((db) => getSetting<boolean>(db, 'developer_rows', false));
+  const versionTaps = useRef({ count: 0, at: 0 });
+  const tapVersion = () => {
+    const now = Date.now();
+    const t = versionTaps.current;
+    t.count = now - t.at < 1500 ? t.count + 1 : 1; // taps in quick succession
+    t.at = now;
+    if (t.count < 7) return;
+    t.count = 0;
+    setSetting(getCtx().db, 'developer_rows', !developer);
+    showToast(developer ? 'Developer checks hidden' : 'Developer checks shown');
+  };
 
   const rename = () =>
     Alert.prompt(
@@ -168,11 +181,18 @@ export default function Settings() {
           testID="demo-toggle"
         />
         <Divider inset={ROW_INSET} />
-        <ListRow title="Version" icon="info.circle.fill" tint="gray" value={Constants.expoConfig?.version ?? '—'} />
-        <Divider inset={ROW_INSET} />
-        <ListRow title="Device check (diagnostics)" icon="stethoscope" tint="gray" onPress={() => router.push('/dev/device-check')} />
-        <Divider inset={ROW_INSET} />
-        <ListRow title="Performance check" icon="gauge.with.dots.needle.67percent" tint="gray" onPress={() => router.push('/dev/perf')} />
+        {/* Seven taps on Version show (or hide) the developer checks, which mean nothing to most people. */}
+        <Pressable onPress={tapVersion} testID="settings-version">
+          <ListRow title="Version" icon="info.circle.fill" tint="gray" value={Constants.expoConfig?.version ?? '—'} />
+        </Pressable>
+        {developer && (
+          <>
+            <Divider inset={ROW_INSET} />
+            <ListRow title="Device check (diagnostics)" icon="stethoscope" tint="gray" onPress={() => router.push('/dev/device-check')} />
+            <Divider inset={ROW_INSET} />
+            <ListRow title="Performance check" icon="gauge.with.dots.needle.67percent" tint="gray" onPress={() => router.push('/dev/perf')} />
+          </>
+        )}
       </Card>
     </Screen>
   );

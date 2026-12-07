@@ -7,10 +7,10 @@ import { SPACE, type TintName } from '../../design/tokens';
 import { useOnboardingDraft } from '../../features/onboarding/draft';
 import { enterDemo } from '../../state/appDb';
 
-const POINTS: { icon: string; tint: TintName; title: string; body: string }[] = [
-  { icon: 'lock.shield.fill', tint: 'blue', title: 'Private and offline', body: 'Everything stays on this iPhone.' },
-  { icon: 'bolt.fill', tint: 'orange', title: 'Log in seconds', body: 'An expense takes a few taps.' },
-  { icon: 'tablecells.fill', tint: 'green', title: 'Month-end in Excel', body: 'A checked report and a real Excel workbook.' },
+const POINTS: { icon: string; tint: TintName; title: string }[] = [
+  { icon: 'lock.shield.fill', tint: 'blue', title: 'Stays on your iPhone' },
+  { icon: 'bolt.fill', tint: 'orange', title: 'Log a spend in seconds' },
+  { icon: 'chart.pie.fill', tint: 'green', title: 'See where it goes' },
 ];
 
 export default function Welcome() {
@@ -25,7 +25,7 @@ export default function Welcome() {
             Welcome
           </AppText>
           <AppText variant="body" tone="secondary" style={{ textAlign: 'center' }}>
-            Let’s set up your money in under a minute.
+            Track your money in a few taps.
           </AppText>
         </View>
       }
@@ -35,12 +35,9 @@ export default function Welcome() {
         {POINTS.map((p) => (
           <View key={p.title} style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.lg }}>
             <IconTile name={p.icon} tint={p.tint} size={40} />
-            <View style={{ flex: 1 }}>
-              <AppText variant="bodyStrong">{p.title}</AppText>
-              <AppText variant="callout" tone="secondary">
-                {p.body}
-              </AppText>
-            </View>
+            <AppText variant="bodyStrong" style={{ flex: 1 }}>
+              {p.title}
+            </AppText>
           </View>
         ))}
       </View>
@@ -55,7 +52,7 @@ export default function Welcome() {
         maxLength={40}
         testID="display-name"
       />
-      <Button title="Just looking? Try it with demo data" variant="ghost" onPress={enterDemo} style={{ marginTop: SPACE.xl }} />
+      <Button title="Just looking? Try the demo" variant="ghost" onPress={enterDemo} style={{ marginTop: SPACE.xl }} />
     </Screen>
   );
 }

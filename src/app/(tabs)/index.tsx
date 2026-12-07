@@ -5,9 +5,9 @@ import { Pressable, View } from 'react-native';
 import { chartColor, LegendLine, PieChart, WeekBars } from '../../design/charts';
 import { useLargeText } from '../../design/a11y';
 import { AddButton, AppText, Button, Card, Divider, FigureRow, Icon, IconTile, Money, ROW_INSET, Screen, SectionHeader, spokenAmount, StatTile } from '../../design/components';
-import { Avatar, HERO_RING_INNER_OPACITY, HeroCard, HeroRings } from '../../design/hero';
+import { Avatar, HeroCard, HeroRings } from '../../design/hero';
 import { useTheme } from '../../design/ThemeProvider';
-import { HERO_PANEL, HERO_TRACK, ON_HERO, ON_HERO_MUTED, RADIUS, SPACE, TOUCH, type TintName } from '../../design/tokens';
+import { HERO_PANEL, HERO_TRACK, ON_HERO_MUTED, RADIUS, SPACE, TOUCH, type TintName } from '../../design/tokens';
 import { percentText, pieSlices } from '../../domain/chart';
 import { formatINR } from '../../domain/money';
 import { signingStatus, whenText } from '../../domain/signing';
@@ -17,6 +17,7 @@ import { ruleName } from '../../features/recurring/format';
 import { installedProfileExpiry } from '../../features/signing/profile';
 import { handlePendingHomeAction } from '../../features/homeActions/handle';
 import { autoPerfRequested, markHomeReady } from '../../features/perf/startup';
+import { backupCard } from '../../features/backup/homeCard';
 import { lowBalanceText } from '../../features/lowBalance/format';
 import { homeFigures } from '../../features/reports/figureMap';
 import { openDrill } from '../../features/reports/openDrill';
@@ -55,11 +56,6 @@ function daysSince(iso: string): number {
   return Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
 }
 
-function ago(iso: string): string {
-  const days = daysSince(iso);
-  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
-}
-
 export default function Home() {
   const today = localToday();
   const h = useLiveQuery((db) => getHomeSummary(db, today), [today]);
@@ -77,6 +73,9 @@ export default function Home() {
   const ahead = !!b && aheadOfPace(b, elapsed);
   const safe = safeToSpendView(h.spending, b, (id) => h.accounts.find((a) => a.id === id)?.name);
   const hideSafe = h.privacy && safe?.source === 'accounts'; // it's worked out from a balance, so "Hide balances" hides it too
+  // The panel's second line: where the money comes from (spending accounts), or a warning. The budget's
+  // "₹X/day · N days left" only repeats the explainer, so it's left to that screen.
+  const safeCaption = !safe ? '' : hideSafe ? 'From your spending accounts' : safe.tone === 'warning' ? `⚠ ${safe.caption}` : safe.source === 'accounts' ? safe.caption : '';
 
   // First frame of Home: a quick action that cold-started the app can now open its screen.
   useEffect(
@@ -119,7 +118,8 @@ export default function Home() {
         </Card>
       </>
     ),
-    month: () => (
+    month: () =>
+      h.income === 0 && h.expenses === 0 ? null : (
       <>
         <SectionHeader title={`${monthName} so far`} />
         <View style={{ gap: SPACE.sm }}>
@@ -134,7 +134,7 @@ export default function Home() {
           </Card>
         </View>
       </>
-    ),
+      ),
     categories: () => {
       if (h.topCategories.length === 0) return null;
       const pie = pieSlices(h.topCategories.map((c, i) => ({ key: `cat:${i}`, amount: c.amount })));
@@ -316,27 +316,21 @@ export default function Home() {
               ))}
             </View>
 
-            {/* The month at a glance: rings instead of bars. Outer = budget used, inner = month gone. */}
+            {/* The month at a glance: one ring for the budget used; the words carry any warning. */}
             {b ? (
               <Pressable
                 onPress={drill(`budget:${b.key}`)}
                 accessibilityRole="button"
-                accessibilityLabel={`Spent ${spokenAmount(b.spent)} of ${spokenAmount(b.amount)} budget, ${percent(b.used)}${over ? ', over budget' : ahead ? ', ahead of pace' : ''}. ${monthName}, day ${day} of ${len}`}
+                accessibilityLabel={`${over ? `${spokenAmount(-b.left)} over` : `${spokenAmount(b.left)} left`} of ${spokenAmount(b.amount)} this month, ${percent(b.used)} used${ahead ? ', ahead of pace' : ''}`}
                 style={({ pressed }) => ({ flexDirection: large ? 'column' : 'row', alignItems: large ? 'flex-start' : 'center', gap: SPACE.lg, opacity: pressed ? 0.75 : 1 })}
               >
-                <HeroRings outer={b.used} inner={elapsed} center={percent(b.used)} />
-                <View style={{ flex: large ? undefined : 1, gap: SPACE.sm }}>
-                  <View>
-                    {/* On the gradient the ⚠ and the words carry the warning, not a colour. */}
-                    <AppText variant="heading" tone="onHero" tabular numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                      {over ? `${formatINR(-b.left)} over ⚠` : `${formatINR(b.left)} left`}
-                    </AppText>
-                    <AppText variant="caption" tone="onHeroMuted" tabular>{`of your ${formatINR(b.amount)} budget`}</AppText>
-                  </View>
-                  <View style={{ gap: 2 }}>
-                    <RingLegend text={`Spent ${formatINR(b.spent)}${ahead ? ' · ahead of pace ⚠' : ''}`} strong={ahead} />
-                    <RingLegend text={`${monthName} · day ${day} of ${len}`} inner />
-                  </View>
+                <HeroRings outer={b.used} center={percent(b.used)} size={72} />
+                <View style={{ flex: large ? undefined : 1 }}>
+                  {/* On the gradient the ⚠ and the words carry the warning, not a colour. */}
+                  <AppText variant="heading" tone="onHero" tabular numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                    {over ? `${formatINR(-b.left)} over ⚠` : `${formatINR(b.left)} left`}
+                  </AppText>
+                  <AppText variant="caption" tone={ahead ? 'onHero' : 'onHeroMuted'} tabular>{`of ${formatINR(b.amount)} this month${ahead ? ' · ahead of pace ⚠' : ''}`}</AppText>
                 </View>
               </Pressable>
             ) : (
@@ -353,22 +347,28 @@ export default function Home() {
                 onPress={() => router.push('/plan-explain')}
                 accessibilityRole="button"
                 accessibilityLabel={
-                  hideSafe ? 'Safe to spend today, hidden' : safe.safeToday < 0 ? `${spokenAmount(-safe.safeToday)} over today. ${safe.caption}` : `Safe to spend today, ${spokenAmount(safe.safeToday)}. ${safe.caption}`
+                  hideSafe
+                    ? `Safe to spend today, hidden. ${safeCaption}`
+                    : `${safe.safeToday < 0 ? `${spokenAmount(-safe.safeToday)} over today` : `Safe to spend today, ${spokenAmount(safe.safeToday)}`}${safeCaption ? `. ${safeCaption}` : ''}`
                 }
                 accessibilityHint="Shows how it is worked out"
                 testID="home-safe-today"
-                style={({ pressed }) => [HERO_PANEL_STYLE, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.md, minHeight: TOUCH + SPACE.md, opacity: pressed ? 0.75 : 1 }]}
+                // At the largest text sizes the amount goes under the words, so neither is squeezed.
+                style={({ pressed }) => [
+                  HERO_PANEL_STYLE,
+                  { flexDirection: large ? 'column' : 'row', alignItems: large ? 'flex-start' : 'center', justifyContent: 'space-between', gap: large ? SPACE.xs : SPACE.md, minHeight: TOUCH + SPACE.md, opacity: pressed ? 0.75 : 1 },
+                ]}
               >
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: large ? undefined : 1 }}>
                   <AppText variant="label" tone="onHero">Safe to spend today</AppText>
-                  <AppText variant="caption" tone="onHeroMuted">{hideSafe ? 'From your spending accounts' : `${safe.tone === 'warning' ? '⚠ ' : ''}${safe.caption}`}</AppText>
+                  {safeCaption !== '' && <AppText variant="caption" tone="onHeroMuted">{safeCaption}</AppText>}
                 </View>
                 {safe.safeToday < 0 && !hideSafe ? (
                   <AppText variant="heading" tone="onHero" tabular>{`${formatINR(-safe.safeToday)} over`}</AppText>
                 ) : (
                   <Money paise={safe.safeToday} variant="heading" hidden={hideSafe} onHero />
                 )}
-                <Icon name="chevron.right" size={12} color={HERO_ICON} weight="semibold" />
+                {!large && <Icon name="chevron.right" size={12} color={HERO_ICON} weight="semibold" />}
               </Pressable>
             ) : (
               !b && (
@@ -403,7 +403,7 @@ export default function Home() {
             </Card>
           )}
 
-          {h.transactionCount === 0 && (
+          {h.totalTransactions === 0 && (
             <Card onPress={() => router.push('/entry')} accessibilityLabel="Log your first expense" style={{ marginTop: SPACE.md, flexDirection: 'row', alignItems: 'center', gap: SPACE.md }}>
               <IconTile name="square.and.pencil" tint="accent" size={40} />
               <View style={{ flex: 1 }}>
@@ -454,16 +454,6 @@ function WeekCard({ week }: { week: HomeSummary['week'] }) {
   );
 }
 
-/** One line of the rings' key: a dot in the ring's own white, then the words. */
-function RingLegend({ text, inner, strong }: { text: string; inner?: boolean; strong?: boolean }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.sm }}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: ON_HERO, opacity: inner ? HERO_RING_INNER_OPACITY : 1 }} />
-      <AppText variant="caption" tone={strong ? 'onHero' : 'onHeroMuted'} tabular style={{ flex: 1 }}>{text}</AppText>
-    </View>
-  );
-}
-
 function ReportsLink() {
   return (
     <Pressable onPress={() => router.push('/reports')} accessibilityRole="button" style={{ minHeight: TOUCH, justifyContent: 'center' }}>
@@ -494,19 +484,21 @@ function SigningBanner() {
 }
 
 function CloseCard({ period }: { period: Period }) {
+  const large = useLargeText();
   const month = new Date(`${period.start}T00:00:00`).toLocaleDateString('en-IN', { month: 'long' });
   return (
     <Card style={{ marginTop: SPACE.md, gap: SPACE.sm }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.md }}>
+      {/* Stacked at the largest text sizes, so the month's name isn't broken mid-word. */}
+      <View style={{ flexDirection: large ? 'column' : 'row', alignItems: large ? 'flex-start' : 'center', gap: SPACE.md }}>
         <IconTile name="checkmark.seal.fill" tint="accent" size={40} />
         <View style={{ flex: 1 }}>
           <AppText variant="bodyStrong">{`Close ${month}`}</AppText>
-          <AppText variant="caption" tone="secondary">About 4 minutes.</AppText>
+          <AppText variant="caption" tone="secondary">Check it all adds up, then lock it · about 4 min</AppText>
         </View>
       </View>
-      <View style={{ flexDirection: 'row', gap: SPACE.sm }}>
-        <Button title="Start" onPress={() => router.push({ pathname: '/close', params: { key: period.key } })} style={{ flex: 1 }} />
-        <Button title="Not now" variant="ghost" onPress={() => snoozeClose(getCtx().db, period.key)} style={{ flex: 1 }} />
+      <View style={{ flexDirection: large ? 'column' : 'row', gap: SPACE.sm }}>
+        <Button title="Start" onPress={() => router.push({ pathname: '/close', params: { key: period.key } })} style={large ? undefined : { flex: 1 }} />
+        <Button title="Not now" variant="ghost" onPress={() => snoozeClose(getCtx().db, period.key)} style={large ? undefined : { flex: 1 }} />
       </View>
     </Card>
   );
@@ -514,17 +506,15 @@ function CloseCard({ period }: { period: Period }) {
 
 function BackupCard({ h }: { h: HomeSummary }) {
   const { colors } = useTheme();
-  const stale = !h.lastBackupAt || daysSince(h.lastBackupAt) >= 7;
-  const text = !h.lastBackupAt
-    ? 'No backup yet. If the app is deleted, your data goes with it.'
-    : `Last backup ${ago(h.lastBackupAt)} · ${h.lastSharedAt ? `saved off the phone ${ago(h.lastSharedAt)}` : 'not yet saved off the phone'}`;
+  const card = backupCard(h.totalTransactions, h.lastBackupAt ? daysSince(h.lastBackupAt) : null, h.lastSharedAt ? daysSince(h.lastSharedAt) : null);
+  if (!card) return null;
   return (
     <>
       <SectionHeader title="Backup" />
-      <Card onPress={() => router.push('/backup')} accessibilityLabel={`Backup. ${text}`} style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.md }}>
-        <IconTile name={stale ? 'exclamationmark.triangle.fill' : 'checkmark.shield.fill'} tint={stale ? 'orange' : 'green'} />
-        <AppText variant="callout" tone={stale ? 'warning' : 'secondary'} style={{ flex: 1 }}>
-          {text}
+      <Card onPress={() => router.push('/backup')} accessibilityLabel={`Backup. ${card.text}`} style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.md }}>
+        <IconTile name={card.stale ? 'exclamationmark.triangle.fill' : 'checkmark.shield.fill'} tint={card.stale ? 'orange' : 'green'} />
+        <AppText variant="callout" tone={card.stale ? 'warning' : 'secondary'} style={{ flex: 1 }}>
+          {card.text}
         </AppText>
         <Icon name="chevron.right" size={14} color={colors.textTertiary} />
       </Card>

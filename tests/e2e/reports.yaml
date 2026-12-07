@@ -122,24 +122,28 @@ appId: com.allenc.finance
 - tapOn: "Save expense ₹40"
 - assertVisible: "Saved ₹40 · Groceries"
 
-# 7) Reports: month view drills down; Compare shows what changed
+# 7) Reports: the category chart first, then money in and out; each figure drills down
 - tapOn: "Reports"
 - assertVisible: { id: "report-month" }
-- assertVisible: "Expenses, 300 rupees"
+- assertVisible: "BY CATEGORY"
+- takeScreenshot: p3-07-report-categories
+# Compare needs two months; all test data is in this month (getComparison has unit tests)
+- assertNotVisible: "Compare"
+- scrollUntilVisible:
+    element: "Expenses, 300 rupees"
+    centerElement: true
 - takeScreenshot: p3-06-report
 - tapOn: { id: "rep-expenses" }
 - assertVisible: "3 transactions · ✓ they add up to this amount"
 - tapOn: "Done"
+# The opening and closing balance are one tap away
+- assertNotVisible: { id: "rep-opening" }
+- tapOn: { id: "rep-statement" }
+- assertVisible: { id: "rep-opening" }
 - scrollUntilVisible:
-    element: "BY CATEGORY"
-- takeScreenshot: p3-07-report-categories
+    element: { id: "rep-closing" }
+    centerElement: true
+- takeScreenshot: p3-09-statement
 - scrollUntilVisible:
     element: "DAILY SPENDING"
 - takeScreenshot: p3-08-report-daily
-- scrollUntilVisible:
-    element: "Compare"
-    direction: UP
-- tapOn: "Compare"
-- assertVisible: "Compare needs two months"   # all test data is in this month; getComparison has unit tests
-- assertVisible: "Import older months"
-- takeScreenshot: p3-09-compare

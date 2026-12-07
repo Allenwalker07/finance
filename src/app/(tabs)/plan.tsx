@@ -13,6 +13,7 @@ import { openDrill } from '../../features/reports/openDrill';
 import { dismissAlerts, setAlertThresholds } from '../../services/budgetAlertService';
 import { copyBudgetsFromPrevious } from '../../services/budgetService';
 import { getPlan, type PlanLine, type PlanView } from '../../services/planQueries';
+import { listRules } from '../../services/recurringService';
 import { getCtx, useLiveQuery } from '../../state/appDb';
 import { showToast } from '../../state/toast';
 import { TabPage } from '../../features/nav/TabPage';
@@ -91,6 +92,7 @@ export default function Plan() {
 
 function ComingUp({ p }: { p: PlanView }) {
   const { colors } = useTheme();
+  const hasRules = useLiveQuery((db) => listRules(db).length > 0);
   return (
     <>
       <SectionHeader
@@ -109,7 +111,7 @@ function ComingUp({ p }: { p: PlanView }) {
           </View>
         )}
         {p.upcoming.length === 0 && p.dueCount === 0 && (
-          <AppText variant="callout" tone="secondary">No bills in the next 7 days.</AppText>
+          <AppText variant="callout" tone={hasRules ? 'secondary' : 'accent'}>{hasRules ? 'No bills in the next 7 days.' : 'Add rent, phone or subscriptions to see them here →'}</AppText>
         )}
         {p.upcoming.map((u) => (
           <View key={`${u.rule.id}-${u.due}`} style={{ flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, minHeight: 32 }}>
@@ -182,9 +184,7 @@ function ProjectionCard({ p }: { p: PlanView }) {
         </Card>
       ) : (
         <Card>
-          <AppText variant="callout" tone="secondary">
-            {`Not enough data yet: it needs 7 days and 5 expenses (now: day ${pr.daysElapsed}, ${pr.expenseCount} expense${pr.expenseCount === 1 ? '' : 's'}).`}
-          </AppText>
+          <AppText variant="callout" tone="secondary">After a week of spending, you’ll see where the month is heading.</AppText>
         </Card>
       )}
     </>

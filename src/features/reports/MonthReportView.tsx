@@ -29,6 +29,7 @@ export function MonthReport({ v }: { v: View_ }) {
   const figures = new Map(reportFigures(v).map((f) => [f.key, f.figure]));
   const drill = (key: string) => () => openDrill(figures.get(key)!);
   const [showOther, setShowOther] = useState(false);
+  const [statement, setStatement] = useState(false); // opening, other movements and closing balance
   const [open, setOpen] = useState<string | null>(null);
   const [slice, setSlice] = useState<string | null>(null); // the donut slice picked
   const name = (id: string | null) => (id ? v.categories.get(id)?.name : undefined) ?? 'No category';
@@ -58,68 +59,6 @@ export function MonthReport({ v }: { v: View_ }) {
 
   return (
     <View>
-      {/* Summary: Opening + Income − Expenses + Other = Closing */}
-      <Card style={{ paddingVertical: SPACE.xs }}>
-        <FigureRow label="Opening balance" paise={s.openingCombined} kind="balance" onPress={drill('opening')} testID="rep-opening" />
-        <Divider />
-        <FigureRow label="Income" paise={s.income} kind="income" onPress={drill('income')} testID="rep-income" />
-        <FigureRow label="Expenses" paise={s.expenses} kind="expense" onPress={drill('expenses')} testID="rep-expenses" />
-        <FigureRow label="Net cash flow" paise={s.netCashFlow} kind="balance" strong onPress={drill('net')} testID="rep-net" />
-        {s.otherMovements !== 0 && (
-          <>
-            <FigureRow
-              label="Other money movements"
-              caption={showOther ? undefined : 'Not income or spending.'}
-              paise={s.otherMovements}
-              kind="balance"
-              onPress={drill('other')}
-            />
-            <Pressable onPress={() => setShowOther((x) => !x)} accessibilityRole="button" accessibilityLabel={showOther ? 'Hide details' : 'Show details'} style={{ minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: SPACE.xs }}>
-              <Icon name={showOther ? 'chevron.up' : 'chevron.down'} size={12} color={colors.accent} />
-              <AppText variant="caption" tone="accent">{showOther ? 'Hide details' : 'What are these?'}</AppText>
-            </Pressable>
-            {showOther &&
-              (Object.entries(s.otherBreakdown) as [OtherBucket, number][]).map(([b, val]) => (
-                <View key={b} style={{ paddingLeft: SPACE.lg }}>
-                  <FigureRow label={BUCKET_LABEL[b]} paise={val} kind="balance" onPress={drill(`other:${b}`)} />
-                </View>
-              ))}
-          </>
-        )}
-        <Divider />
-        <FigureRow label="Closing balance" paise={s.closingCombined} kind="balance" strong onPress={drill('closing')} testID="rep-closing" />
-      </Card>
-      <AppText variant="caption" tone="secondary" style={{ marginTop: SPACE.sm }}>
-        {`${s.transactionCount} transaction${s.transactionCount === 1 ? '' : 's'} · transfers between your accounts are neither income nor spending`}
-      </AppText>
-
-      {v.budgets.length > 0 && (
-        <>
-          <SectionHeader title={v.isCurrent ? 'Budget vs actual so far' : 'Budget vs actual'} />
-          <Card style={{ gap: SPACE.md }}>
-            {v.budgets.map((l) => {
-              const status = budgetStatusText(l, v.isCurrent ? 'current' : 'past');
-              return (
-                <Pressable
-                  key={l.key}
-                  onPress={drill(`budget:${l.key}`)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${l.name}: spent ${spokenAmount(l.spent)} of ${spokenAmount(l.amount)}, ${status.text}`}
-                  style={({ pressed }) => ({ gap: SPACE.xs, minHeight: TOUCH, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
-                >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: SPACE.sm }}>
-                    <AppText variant="callout" style={{ flex: 1 }} numberOfLines={1}>{l.name}</AppText>
-                    <AppText variant="callout" tone="secondary" tabular>{`${formatINR(l.spent)} of ${formatINR(l.amount)}`}</AppText>
-                  </View>
-                  <Bar fraction={l.used} color={l.left < 0 ? colors.warning : (l.color ?? colors.accent)} height={6} />
-                  <AppText variant="caption" tone={status.tone}>{`${status.text}${l.left < 0 ? ' ⚠' : ''}`}</AppText>
-                </Pressable>
-              );
-            })}
-          </Card>
-        </>
-      )}
-
       {r.categories.length > 0 && (
         <>
           <SectionHeader title="By category" />
@@ -176,6 +115,86 @@ export function MonthReport({ v }: { v: View_ }) {
                       </View>
                     ))}
                 </View>
+              );
+            })}
+          </Card>
+        </>
+      )}
+
+      {/* Summary: Income − Expenses = Net; with the statement open, Opening + Net + Other = Closing */}
+      <SectionHeader title="Money in and out" />
+      <Card style={{ paddingVertical: SPACE.xs }}>
+        {statement && (
+          <>
+            <FigureRow label="Opening balance" paise={s.openingCombined} kind="balance" onPress={drill('opening')} testID="rep-opening" />
+            <Divider />
+          </>
+        )}
+        <FigureRow label="Income" paise={s.income} kind="income" onPress={drill('income')} testID="rep-income" />
+        <FigureRow label="Expenses" paise={s.expenses} kind="expense" onPress={drill('expenses')} testID="rep-expenses" />
+        <FigureRow label="Net cash flow" paise={s.netCashFlow} kind="balance" strong onPress={drill('net')} testID="rep-net" />
+        {statement && s.otherMovements !== 0 && (
+          <>
+            <FigureRow
+              label="Other money movements"
+              caption={showOther ? undefined : 'Not income or spending.'}
+              paise={s.otherMovements}
+              kind="balance"
+              onPress={drill('other')}
+            />
+            <Pressable onPress={() => setShowOther((x) => !x)} accessibilityRole="button" accessibilityLabel={showOther ? 'Hide details' : 'Show details'} style={{ minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: SPACE.xs }}>
+              <Icon name={showOther ? 'chevron.up' : 'chevron.down'} size={12} color={colors.accent} />
+              <AppText variant="caption" tone="accent">{showOther ? 'Hide details' : 'What are these?'}</AppText>
+            </Pressable>
+            {showOther &&
+              (Object.entries(s.otherBreakdown) as [OtherBucket, number][]).map(([b, val]) => (
+                <View key={b} style={{ paddingLeft: SPACE.lg }}>
+                  <FigureRow label={BUCKET_LABEL[b]} paise={val} kind="balance" onPress={drill(`other:${b}`)} />
+                </View>
+              ))}
+          </>
+        )}
+        {statement && (
+          <>
+            <Divider />
+            <FigureRow label="Closing balance" paise={s.closingCombined} kind="balance" strong onPress={drill('closing')} testID="rep-closing" />
+          </>
+        )}
+        <Pressable
+          onPress={() => setStatement((x) => !x)}
+          accessibilityRole="button"
+          testID="rep-statement"
+          style={{ minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: SPACE.xs }}
+        >
+          <Icon name={statement ? 'chevron.up' : 'chevron.down'} size={12} color={colors.accent} />
+          <AppText variant="caption" tone="accent">{statement ? 'Hide opening and closing balance' : 'Show opening and closing balance'}</AppText>
+        </Pressable>
+      </Card>
+      <AppText variant="caption" tone="secondary" style={{ marginTop: SPACE.sm }}>
+        {`${s.transactionCount} transaction${s.transactionCount === 1 ? '' : 's'}`}
+      </AppText>
+
+      {v.budgets.length > 0 && (
+        <>
+          <SectionHeader title={v.isCurrent ? 'Budget vs actual so far' : 'Budget vs actual'} />
+          <Card style={{ gap: SPACE.md }}>
+            {v.budgets.map((l) => {
+              const status = budgetStatusText(l, v.isCurrent ? 'current' : 'past');
+              return (
+                <Pressable
+                  key={l.key}
+                  onPress={drill(`budget:${l.key}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${l.name}: spent ${spokenAmount(l.spent)} of ${spokenAmount(l.amount)}, ${status.text}`}
+                  style={({ pressed }) => ({ gap: SPACE.xs, minHeight: TOUCH, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: SPACE.sm }}>
+                    <AppText variant="callout" style={{ flex: 1 }} numberOfLines={1}>{l.name}</AppText>
+                    <AppText variant="callout" tone="secondary" tabular>{`${formatINR(l.spent)} of ${formatINR(l.amount)}`}</AppText>
+                  </View>
+                  <Bar fraction={l.used} color={l.left < 0 ? colors.warning : (l.color ?? colors.accent)} height={6} />
+                  <AppText variant="caption" tone={status.tone}>{`${status.text}${l.left < 0 ? ' ⚠' : ''}`}</AppText>
+                </Pressable>
               );
             })}
           </Card>

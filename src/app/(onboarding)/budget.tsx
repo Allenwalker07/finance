@@ -48,7 +48,7 @@ export default function Budget() {
     <Screen
       footerAboveKeyboard
       title="Monthly budget"
-      subtitle="How much do you want to spend in a month? You can change it any time."
+      subtitle="How much do you want to spend each month? You can change it later."
       footer={
         <View style={{ gap: SPACE.sm }}>
           <Button title="Finish setup" onPress={() => finish(true)} loading={saving} disabled={!parsed} />
@@ -57,7 +57,7 @@ export default function Budget() {
       }
     >
       <TextField
-        label="Monthly spending budget"
+        label="Amount"
         prefix="₹"
         placeholder="12,000"
         keyboardType="numbers-and-punctuation"

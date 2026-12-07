@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AddButton, AppText, Button, EmptyState, Icon, Screen, Segmented } from '../../design/components';
+import { AddButton, AppText, Icon, Screen, Segmented } from '../../design/components';
 import { useTheme } from '../../design/ThemeProvider';
 import { SPACE, TOUCH } from '../../design/tokens';
 import { localToday } from '../../domain/period';
@@ -19,6 +19,7 @@ export default function Reports() {
   const current = months[months.length - 1];
   const [key, setKey] = useState(current.key);
   const [mode, setMode] = useState<'month' | 'compare'>('month');
+  const canCompare = months.length >= 2;
   const idx = Math.max(0, months.findIndex((m) => m.key === key));
   // Unpicked, Compare uses the month before the one shown, so it never defaults to comparing a month with itself.
   const [pickedBase, setBaseKey] = useState<string | null>(null);
@@ -47,22 +48,22 @@ export default function Reports() {
       <TabPage route="/reports">
         <Screen
           title="Reports"
-          headerRight={
-            <Pressable onPress={() => router.push('/import')} accessibilityRole="button" accessibilityLabel="Import from a spreadsheet" style={{ width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="square.and.arrow.down" size={22} color={colors.textSecondary} />
-            </Pressable>
-          }
         >
-          <Segmented
-            options={[
-              { value: 'month', label: 'Month' },
-              { value: 'compare', label: 'Compare' },
-            ]}
-            value={mode}
-            onChange={setMode}
-          />
-          <View style={{ height: SPACE.lg }} />
-          {mode === 'month' ? (
+          {/* Compare needs two months, so it appears once there's a second one. */}
+          {canCompare && (
+            <>
+              <Segmented
+                options={[
+                  { value: 'month', label: 'Month' },
+                  { value: 'compare', label: 'Compare' },
+                ]}
+                value={mode}
+                onChange={setMode}
+              />
+              <View style={{ height: SPACE.lg }} />
+            </>
+          )}
+          {mode === 'month' || !canCompare ? (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACE.md }}>
                 {arrow(-1)}
@@ -76,13 +77,6 @@ export default function Reports() {
               </View>
               <MonthReport v={view} />
             </>
-          ) : months.length < 2 ? (
-            <EmptyState
-              icon="chart.bar"
-              title="Compare needs two months"
-              body={`Your records start in ${monthLabel(months[0].start)}. You can compare once next month begins, or import older months from a spreadsheet.`}
-              action={<Button title="Import older months" variant="secondary" onPress={() => router.push('/import')} />}
-            />
           ) : (
             <CompareView months={months} baseKey={baseKey} curKey={key} onBase={setBaseKey} onCur={setKey} today={today} />
           )}
